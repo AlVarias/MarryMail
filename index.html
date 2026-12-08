@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Unified 5-Email Hub • GitHub Pages Live Client</title>
+  <title>Gmail Hub • Unified 5-Email Auto-Fetch Client</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,7 +15,7 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'Roboto', 'system-ui', 'sans-serif'],
             mono: ['JetBrains Mono', 'monospace'],
           },
         },
@@ -23,164 +23,180 @@
     };
   </script>
   <style>
-    body {
-      background-color: #09090b;
-      color: #f4f4f5;
-    }
+    /* Authentic Material 3 Scrollbars */
     ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+      width: 8px;
+      height: 8px;
     }
     ::-webkit-scrollbar-track {
       background: transparent;
     }
     ::-webkit-scrollbar-thumb {
-      background: #27272a;
+      background: rgba(128, 134, 139, 0.35);
       border-radius: 9999px;
+      border: 2px solid transparent;
+      background-clip: content-box;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: #3f3f46;
+      background: rgba(128, 134, 139, 0.55);
+      border: 2px solid transparent;
+      background-clip: content-box;
     }
-    @keyframes slideUp {
-      from { transform: translateY(12px); opacity: 0; }
+    @keyframes snackbarSlide {
+      from { transform: translateY(16px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
-    .toast-anim {
-      animation: slideUp 0.2s ease-out forwards;
+    .snackbar-anim {
+      animation: snackbarSlide 0.2s cubic-bezier(0.2, 0, 0, 1) forwards;
     }
   </style>
 </head>
-<body class="h-screen overflow-hidden flex flex-col bg-zinc-950 text-zinc-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+<body class="h-screen overflow-hidden flex flex-col bg-[#F6F8FC] text-[#1F1F1F] dark:bg-[#111111] dark:text-[#E3E3E3] antialiased transition-colors duration-150">
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-700/90 shadow-2xl text-xs sm:text-sm text-zinc-100 max-w-md">
-    <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
-    <span id="toast-msg" class="leading-snug">Ready</span>
+  <!-- Gmail Bottom-Left Snackbar -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden items-center gap-3 px-4 py-3 rounded-lg bg-[#202124] dark:bg-[#E3E3E3] text-white dark:text-[#1F1F1F] shadow-xl text-xs sm:text-sm max-w-md">
+    <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toast-msg" class="leading-snug font-medium">Ready</span>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- SCREEN 1: MASTER LOGIN HUB (GITHUB PAGES ENTRYPOINT)                  -->
+  <!-- SCREEN 1: GMAIL MASTER SIGN-IN & HUB SETUP                            -->
   <!-- ===================================================================== -->
-  <div id="login-screen" class="flex-1 overflow-y-auto flex items-center justify-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/50 via-zinc-950 to-zinc-950">
-    <div class="w-full max-w-2xl bg-zinc-900/90 border border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur my-auto">
+  <div id="login-screen" class="flex-1 overflow-y-auto flex items-center justify-center p-4 sm:p-6 bg-[#F0F4F9] dark:bg-[#0E0E0F]">
+    <div class="w-full max-w-2xl bg-white dark:bg-[#1E1F20] border border-[#E0E3EB] dark:border-[#333537] rounded-3xl p-6 sm:p-9 shadow-xl my-auto">
 
-      <!-- Header -->
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <!-- Top Bar: Gmail Logo + Light/Dark Theme Switcher -->
+      <div class="flex items-center justify-between gap-3 mb-6">
         <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 font-bold text-lg">
-            5
+          <!-- Gmail-inspired M Envelope SVG -->
+          <div class="w-11 h-11 rounded-2xl bg-[#F6F8FC] dark:bg-[#282A2C] border border-[#E0E3EB] dark:border-[#3C4043] flex items-center justify-center shadow-xs">
+            <svg class="w-6 h-6" viewBox="0 0 24 24">
+              <path fill="#EA4335" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4.2-8 5-8-5V6l8 5 8-5v2.2z"/>
+              <path fill="#4285F4" d="M4 8.2V18h2V9.45z"/>
+              <path fill="#34A853" d="M20 8.2V18h-2V9.45z"/>
+            </svg>
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-400">GitHub Pages Static Web App</span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-medium">Privacy-First Local Storage</span>
+              <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-[#1F1F1F] dark:text-white">Gmail Hub</h1>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#C2E7FF] dark:bg-[#004A77] text-[#001D35] dark:text-[#C2E7FF] text-[11px] font-semibold">1 Master → 4 Inboxes</span>
             </div>
-            <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Unified 5-Email Master Hub</h1>
+            <p class="text-xs text-[#444746] dark:text-[#C4C7C5]">GitHub Pages Unified Auto-Fetch Client • LocalStorage Only</p>
           </div>
         </div>
 
-        <button type="button" onclick="openSettingsModal()"
-          class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-zinc-200 transition flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-          <span>Setup 5 Emails</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleTheme()" title="Switch Light / Dark Mode"
+            class="p-2.5 rounded-full bg-[#F6F8FC] hover:bg-[#EAF1FB] dark:bg-[#282A2C] dark:hover:bg-[#333537] border border-[#E0E3EB] dark:border-[#3C4043] text-[#444746] dark:text-[#E3E3E3] transition cursor-pointer">
+            <svg class="w-4 h-4 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg class="w-4 h-4 block dark:hidden text-[#0B57D0]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+
+          <button type="button" onclick="openSettingsModal()"
+            class="px-3.5 py-2 rounded-full bg-[#F6F8FC] hover:bg-[#EAF1FB] dark:bg-[#282A2C] dark:hover:bg-[#333537] border border-[#E0E3EB] dark:border-[#3C4043] text-xs font-semibold text-[#0B57D0] dark:text-[#A8C7FA] transition cursor-pointer">
+            Configure 5 Emails
+          </button>
+        </div>
       </div>
 
-      <p class="text-xs sm:text-sm text-zinc-400 mb-5 leading-relaxed">
-        Authenticate once with your <strong class="text-zinc-200">1 Master Login Email</strong> to fetch, read, and reply to real live emails across all <strong class="text-zinc-200">4 distinct Receiving Email</strong> accounts directly from GitHub Pages.
+      <p class="text-xs sm:text-sm text-[#444746] dark:text-[#C4C7C5] mb-5 leading-relaxed">
+        Sign in with your <strong class="text-[#1F1F1F] dark:text-white">1 Master Login Email</strong> to automatically fetch, read, and reply across all <strong class="text-[#1F1F1F] dark:text-white">4 distinct Receiving Email</strong> inboxes in real time.
       </p>
 
-      <!-- Dual Engine Selector Tabs -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-1.5 rounded-xl bg-zinc-950 border border-zinc-800 mb-6">
+      <!-- Engine Switcher Pills -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#F6F8FC] dark:bg-[#131314] border border-[#E0E3EB] dark:border-[#333537] mb-5">
         <button type="button" id="engine-tab-gmail" onclick="switchEngine('gmail')"
-          class="py-2.5 px-3 rounded-lg text-left transition cursor-pointer bg-indigo-600 text-white shadow">
+          class="py-2.5 px-3.5 rounded-xl text-left transition cursor-pointer bg-[#0B57D0] dark:bg-[#A8C7FA] text-white dark:text-[#062E6F] shadow-xs">
           <div class="text-xs font-bold flex items-center justify-between">
             <span>Direct Browser Gmail API</span>
-            <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]">No Server</span>
+            <span class="px-1.5 py-0.5 rounded bg-black/15 dark:bg-black/10 text-[10px]">No Server</span>
           </div>
-          <div class="text-[11px] opacity-85 mt-0.5">Fetches directly on GitHub Pages via Google OAuth</div>
+          <div class="text-[11px] opacity-90 mt-0.5">OAuth 2.0 direct from GitHub Pages</div>
         </button>
 
         <button type="button" id="engine-tab-relay" onclick="switchEngine('relay')"
-          class="py-2.5 px-3 rounded-lg text-left transition cursor-pointer text-zinc-400 hover:text-zinc-200">
+          class="py-2.5 px-3.5 rounded-xl text-left transition cursor-pointer text-[#444746] dark:text-[#C4C7C5] hover:bg-[#EAF1FB] dark:hover:bg-[#282A2C]">
           <div class="text-xs font-bold flex items-center justify-between">
             <span>Cloud IMAP / SMTP Relay</span>
-            <span class="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] text-zinc-300">Any Provider</span>
+            <span class="px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 text-[10px]">App Passwords</span>
           </div>
-          <div class="text-[11px] opacity-80 mt-0.5">Connects to your Node.js ImapFlow relay URL</div>
+          <div class="text-[11px] opacity-80 mt-0.5">Connects to your Node.js ImapFlow URL</div>
         </button>
       </div>
 
-      <!-- ENGINE A: DIRECT BROWSER GMAIL API FORM -->
+      <!-- ENGINE A: DIRECT BROWSER GMAIL API -->
       <div id="login-panel-gmail" class="space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label class="block text-xs font-medium text-zinc-400 mb-1.5">1. Master Login Email (Google Account)</label>
+            <label class="block text-xs font-medium text-[#444746] dark:text-[#C4C7C5] mb-1.5">1. Master Login Email</label>
             <input id="gmail-master-input" type="email" placeholder="master@gmail.com"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs sm:text-sm text-white font-mono focus:outline-none focus:border-indigo-500" />
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F8FC] dark:bg-[#131314] border border-[#C4C7C5] dark:border-[#444746] text-xs sm:text-sm text-[#1F1F1F] dark:text-white font-mono focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#A8C7FA]" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Google OAuth 2.0 Web Client ID</label>
+            <label class="block text-xs font-medium text-[#444746] dark:text-[#C4C7C5] mb-1.5">Google OAuth Web Client ID</label>
             <input id="gmail-clientid-input" type="text" placeholder="123456789-xxxx.apps.googleusercontent.com"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white font-mono focus:outline-none focus:border-indigo-500" />
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F8FC] dark:bg-[#131314] border border-[#C4C7C5] dark:border-[#444746] text-xs text-[#1F1F1F] dark:text-white font-mono focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#A8C7FA]" />
           </div>
         </div>
 
-        <div class="p-3.5 rounded-xl bg-zinc-950/90 border border-zinc-800/90 text-[11px] text-zinc-400 space-y-1">
-          <div class="font-semibold text-zinc-300">How Direct Gmail Fetching Works on GitHub Pages:</div>
-          <p>
-            Authorize your <span class="text-indigo-300 font-mono">1 Master Login Email</span> with Google Identity Services. The app queries the Gmail REST API for each of your <span class="text-zinc-200">4 Receiving Emails</span> via <strong class="text-zinc-200">Gmail Delegate Access</strong> (<code class="text-indigo-300">/users/{receivingEmail}/messages</code>) or <strong class="text-zinc-200">Auto-Forwarded Header Routing</strong> (<code class="text-indigo-300">to:receiving@domain.com</code>).
-          </p>
-        </div>
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button type="button" onclick="startGmailOAuthLogin()"
+            class="flex-1 py-3 px-5 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] dark:bg-[#A8C7FA] dark:hover:bg-[#8AB4F8] text-white dark:text-[#062E6F] font-semibold text-sm transition flex items-center justify-center gap-2.5 shadow-sm cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/></svg>
+            <span>Sign in with Master Google Account</span>
+          </button>
 
-        <button type="button" onclick="startGmailOAuthLogin()"
-          class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition flex items-center justify-center gap-2.5 shadow-lg shadow-indigo-600/20 cursor-pointer">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/></svg>
-          <span>Sign in with Master Google Account & Fetch 4 Inboxes</span>
-        </button>
+          <button type="button" onclick="startDemoMode()"
+            class="py-3 px-5 rounded-full bg-[#C2E7FF] hover:bg-[#B3D7EF] dark:bg-[#004A77] dark:hover:bg-[#00639B] text-[#001D35] dark:text-[#C2E7FF] font-semibold text-xs sm:text-sm transition cursor-pointer">
+            Preview Demo Mode
+          </button>
+        </div>
       </div>
 
-      <!-- ENGINE B: CLOUD IMAP/SMTP RELAY FORM -->
+      <!-- ENGINE B: CLOUD IMAP/SMTP RELAY -->
       <form id="login-panel-relay" class="hidden space-y-4">
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1.5">IMAP/SMTP Backend Relay URL (Render, Railway, Fly.io, or Localhost)</label>
+          <label class="block text-xs font-medium text-[#444746] dark:text-[#C4C7C5] mb-1.5">IMAP/SMTP Backend Relay URL (Render, Railway, or Localhost)</label>
           <input id="relay-url-input" type="url" required placeholder="https://your-imap-relay.onrender.com"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs sm:text-sm text-white font-mono focus:outline-none focus:border-indigo-500" />
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F8FC] dark:bg-[#131314] border border-[#C4C7C5] dark:border-[#444746] text-xs sm:text-sm text-[#1F1F1F] dark:text-white font-mono focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#A8C7FA]" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label class="block text-xs font-medium text-zinc-400 mb-1.5">1. Master Login Email</label>
-            <input id="relay-email-input" type="email" required placeholder="master@yourdomain.com"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs sm:text-sm text-white font-mono focus:outline-none focus:border-indigo-500" />
+            <label class="block text-xs font-medium text-[#444746] dark:text-[#C4C7C5] mb-1.5">1. Master Login Email</label>
+            <input id="relay-email-input" type="email" required placeholder="master@gmail.com"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F8FC] dark:bg-[#131314] border border-[#C4C7C5] dark:border-[#444746] text-xs sm:text-sm text-[#1F1F1F] dark:text-white font-mono focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#A8C7FA]" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Master Relay Password</label>
+            <label class="block text-xs font-medium text-[#444746] dark:text-[#C4C7C5] mb-1.5">Master Relay Password</label>
             <input id="relay-pass-input" type="password" required placeholder="••••••••••••"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500" />
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F8FC] dark:bg-[#131314] border border-[#C4C7C5] dark:border-[#444746] text-xs sm:text-sm text-[#1F1F1F] dark:text-white focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#A8C7FA]" />
           </div>
         </div>
 
-        <div id="relay-login-error" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-800/60 text-xs text-rose-300"></div>
+        <div id="relay-login-error" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300"></div>
 
-        <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="flex flex-wrap gap-2.5 pt-1">
           <button type="submit"
-            class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 cursor-pointer">
-            <span>Authenticate Master & Fetch 4 IMAP Inboxes</span>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            class="flex-1 py-3 px-5 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] dark:bg-[#A8C7FA] dark:hover:bg-[#8AB4F8] text-white dark:text-[#062E6F] font-semibold text-sm transition cursor-pointer">
+            Connect & Auto-Fetch 4 Inboxes
           </button>
           <button type="button" onclick="openRelayCodeModal()"
-            class="py-3 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-zinc-200 transition cursor-pointer">
+            class="py-3 px-4 rounded-full bg-[#F6F8FC] hover:bg-[#EAF1FB] dark:bg-[#282A2C] dark:hover:bg-[#333537] border border-[#E0E3EB] dark:border-[#3C4043] text-xs font-semibold text-[#1F1F1F] dark:text-white transition cursor-pointer">
             Get server.js
+          </button>
+          <button type="button" onclick="startDemoMode()"
+            class="py-3 px-4 rounded-full bg-[#C2E7FF] dark:bg-[#004A77] text-[#001D35] dark:text-[#C2E7FF] text-xs font-semibold transition cursor-pointer">
+            Demo Mode
           </button>
         </div>
       </form>
 
-      <!-- Configured 4 Receiving Emails Topology Card -->
-      <div class="mt-6 pt-5 border-t border-zinc-800/80">
+      <!-- Configured 4 Receiving Accounts Topology Preview -->
+      <div class="mt-6 pt-5 border-t border-[#E0E3EB] dark:border-[#333537]">
         <div class="flex items-center justify-between mb-2.5">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Your 4 Distinct Receiving Email Accounts</span>
-          <button type="button" onclick="openSettingsModal()" class="text-[11px] text-indigo-400 hover:underline cursor-pointer">Edit Addresses</button>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#444746] dark:text-[#C4C7C5]">4 Receiving Email Inboxes (Auto-Fetched in Parallel)</span>
+          <button type="button" onclick="openSettingsModal()" class="text-xs font-semibold text-[#0B57D0] dark:text-[#A8C7FA] hover:underline cursor-pointer">Edit 5 Emails</button>
         </div>
         <div id="login-preview-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
       </div>
@@ -189,368 +205,478 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- SCREEN 2: MAIN 3-PANE UNIFIED EMAIL CLIENT                            -->
+  <!-- SCREEN 2: GMAIL MATERIAL 3 UNIFIED 4-INBOX INTERFACE                  -->
   <!-- ===================================================================== -->
-  <div id="app-screen" class="hidden flex-1 flex flex-col h-screen overflow-hidden">
+  <div id="app-screen" class="hidden flex-1 flex flex-col h-screen overflow-hidden bg-[#F6F8FC] dark:bg-[#111111]">
 
-    <!-- Top Global Bar -->
-    <header class="h-14 border-b border-zinc-800/90 bg-zinc-900/80 px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    <!-- TOP GMAIL HEADER (64px) -->
+    <header class="h-16 px-3 sm:px-4 flex items-center justify-between gap-3 shrink-0 bg-[#F6F8FC] dark:bg-[#111111]">
+      <!-- Left: Hamburger + Gmail Hub Brand -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button type="button" onclick="toggleSidebar()" title="Main menu"
+          class="p-2.5 rounded-full hover:bg-[#EAF1FB] dark:hover:bg-[#282A2C] text-[#444746] dark:text-[#C4C7C5] transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
 
-        <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white text-sm shrink-0">5</div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <span class="text-xs sm:text-sm font-bold text-white truncate">Unified 4-Inbox Mail</span>
-            <span id="header-engine-badge" class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-[10px] font-semibold text-indigo-300"></span>
-          </div>
-          <div class="text-[11px] text-zinc-400 truncate">
-            Master: <span id="header-master-email" class="font-mono text-zinc-200"></span>
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="setFilter('ALL', 'INBOX')">
+          <svg class="w-7 h-7 shrink-0" viewBox="0 0 24 24">
+            <path fill="#EA4335" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4.2-8 5-8-5V6l8 5 8-5v2.2z"/>
+            <path fill="#4285F4" d="M4 8.2V18h2V9.45z"/>
+            <path fill="#34A853" d="M20 8.2V18h-2V9.45z"/>
+          </svg>
+          <div class="leading-tight">
+            <span class="text-lg font-medium tracking-tight text-[#444746] dark:text-[#E3E3E3]">Gmail <span class="font-semibold text-[#0B57D0] dark:text-[#A8C7FA]">Hub</span></span>
           </div>
         </div>
       </div>
 
-      <!-- Live Global Search -->
-      <div class="flex-1 max-w-md">
-        <div class="relative">
-          <input id="search-input" type="text" placeholder="Search across all 4 inboxes, senders, subjects..."
-            class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500" />
-          <svg class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
+      <!-- Center: Gmail Rounded Pill Search Bar -->
+      <div class="flex-1 max-w-2xl mx-1 sm:mx-3">
+        <div class="relative flex items-center">
+          <svg class="w-4 h-4 text-[#444746] dark:text-[#C4C7C5] absolute left-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
+          <input id="search-input" type="text" placeholder="Search all 5 emails (sender, subject, or receiving inbox)..."
+            class="w-full h-11 pl-11 pr-24 rounded-full bg-[#EAF1FB] focus:bg-white dark:bg-[#282A2C] dark:focus:bg-[#1E1F20] border border-transparent focus:border-[#C4C7C5] dark:focus:border-[#444746] focus:shadow-md text-xs sm:text-sm text-[#1F1F1F] dark:text-[#E3E3E3] placeholder-[#444746] dark:placeholder-[#C4C7C5] focus:outline-none transition" />
+          <button type="button" id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 px-2 py-1 rounded-full text-[11px] font-medium text-[#444746] dark:text-[#C4C7C5] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer">Clear</button>
         </div>
       </div>
 
-      <!-- Right Action Buttons -->
+      <!-- Right: Auto-Fetch Status Pill, Light/Dark Switcher, Settings & Profile -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <span id="sync-status-text" class="hidden xl:inline text-[11px] text-zinc-400 mr-1">Ready</span>
 
-        <button type="button" onclick="fetchAllEmails()"
-          class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-xs font-semibold text-emerald-300 flex items-center gap-1.5 transition cursor-pointer">
-          <svg id="sync-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-          <span class="hidden sm:inline">Fetch Live Emails</span>
+        <!-- Auto-Fetch Polling Pill -->
+        <div class="flex items-center rounded-full bg-[#EAF1FB] dark:bg-[#282A2C] border border-[#D3E3FD] dark:border-[#3C4043] p-0.5">
+          <button type="button" onclick="fetchAllEmails(false)" title="Sync all 4 inboxes now"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-white/80 dark:hover:bg-[#333537] text-xs font-semibold text-[#0B57D0] dark:text-[#A8C7FA] transition cursor-pointer">
+            <svg id="sync-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span id="auto-fetch-label" class="hidden md:inline">Auto: 30s</span>
+          </button>
+          <select id="auto-fetch-select" onchange="changeAutoFetchInterval(this.value)" title="Auto-Fetch Interval"
+            class="hidden sm:block bg-transparent text-[11px] font-medium text-[#444746] dark:text-[#C4C7C5] pr-2 py-1 focus:outline-none cursor-pointer">
+            <option value="15000">15s</option>
+            <option value="30000" selected>30s</option>
+            <option value="60000">1m</option>
+            <option value="300000">5m</option>
+            <option value="0">Off</option>
+          </select>
+        </div>
+
+        <!-- Light / Dark Mode Switcher -->
+        <button type="button" onclick="toggleTheme()" title="Switch Light / Dark Mode"
+          class="p-2.5 rounded-full hover:bg-[#EAF1FB] dark:hover:bg-[#282A2C] text-[#444746] dark:text-[#E3E3E3] transition cursor-pointer">
+          <svg class="w-5 h-5 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg class="w-5 h-5 block dark:hidden text-[#444746]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
         </button>
 
-        <button type="button" onclick="openSettingsModal()"
-          class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition cursor-pointer">
-          <span class="hidden md:inline">Configure 5 Emails</span>
-          <span class="md:hidden">5 Emails</span>
+        <!-- Configure 5 Emails Gear -->
+        <button type="button" onclick="openSettingsModal()" title="Configure 5 Emails & Auto-Fetch"
+          class="p-2.5 rounded-full hover:bg-[#EAF1FB] dark:hover:bg-[#282A2C] text-[#444746] dark:text-[#C4C7C5] transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
         </button>
 
-        <button type="button" onclick="openRelayCodeModal()"
-          class="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-300 transition cursor-pointer"
-          title="View Companion Node.js Relay Server Code">
-          Server Relay Code
-        </button>
-
-        <button type="button" onclick="logout()" title="Lock Master Session"
-          class="p-1.5 rounded-xl bg-zinc-800/80 hover:bg-rose-950/60 border border-zinc-700 text-zinc-400 hover:text-rose-300 transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-        </button>
+        <!-- Master Account Profile Chip + Sign Out -->
+        <div class="flex items-center gap-2 pl-1.5 pr-1 py-1 rounded-full bg-white dark:bg-[#1E1F20] border border-[#E0E3EB] dark:border-[#333537]">
+          <div id="master-avatar" class="w-7 h-7 rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] text-white dark:text-[#062E6F] font-bold text-xs flex items-center justify-center uppercase">M</div>
+          <div class="hidden xl:block leading-none pr-1">
+            <div id="header-master-email" class="text-[11px] font-semibold font-mono text-[#1F1F1F] dark:text-[#E3E3E3] max-w-[150px] truncate"></div>
+            <div id="header-engine-badge" class="text-[9px] text-[#0B57D0] dark:text-[#A8C7FA] mt-0.5">Master Session</div>
+          </div>
+          <button type="button" onclick="logout()" title="Sign out of Master Session"
+            class="p-1.5 rounded-full hover:bg-rose-50 dark:hover:bg-rose-950/60 text-[#444746] dark:text-[#C4C7C5] hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- 3-Pane Split Container -->
-    <div class="flex-1 flex overflow-hidden relative">
+    <!-- MAIN BODY: LEFT GMAIL RAIL + ROUNDED WHITE/DARK INBOX CARD -->
+    <div class="flex-1 flex overflow-hidden pb-3 pr-0 sm:pr-3 relative">
 
-      <!-- Mobile Sidebar Backdrop -->
-      <div id="mobile-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/70 z-30 hidden lg:hidden"></div>
+      <!-- Mobile Backdrop -->
+      <div id="mobile-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
 
-      <!-- PANE 1: LEFT SIDEBAR -->
-      <aside id="left-sidebar" class="-translate-x-full lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-40 w-64 border-r border-zinc-800/90 bg-zinc-900/95 lg:bg-zinc-900/40 p-3 flex flex-col justify-between overflow-y-auto transition-transform duration-200 shrink-0">
-        <div class="space-y-5">
+      <!-- LEFT GMAIL NAVIGATION RAIL -->
+      <aside id="left-sidebar" class="-translate-x-full lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-40 w-64 bg-[#F6F8FC] dark:bg-[#111111] px-3 pt-1 pb-3 flex flex-col justify-between overflow-y-auto transition-transform duration-200 shrink-0">
+        <div class="space-y-4">
+          <!-- Authentic Gmail Floating Compose Button -->
           <button type="button" onclick="openComposeModal()"
-            class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            <span>Compose (Send As)</span>
+            class="h-14 px-5 rounded-2xl bg-[#C2E7FF] hover:bg-[#B3D7EF] hover:shadow-md dark:bg-[#C2E7FF] dark:hover:bg-[#A8C7FA] text-[#001D35] font-semibold text-sm inline-flex items-center gap-3 transition cursor-pointer shadow-xs">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            <span>Compose</span>
           </button>
 
-          <!-- Unified Folders -->
-          <div>
-            <div class="px-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Unified Views</div>
-            <div class="space-y-1">
-              <button type="button" onclick="setFilter('ALL', 'INBOX')" id="nav-all"
-                class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium bg-zinc-800 text-white cursor-pointer">
-                <span>All 4 Receiving Inboxes</span>
-                <span id="badge-all-unread" class="px-1.5 py-0.5 rounded-md bg-indigo-600 text-[10px] font-bold">0</span>
-              </button>
-              <button type="button" onclick="setFilter('STARRED', 'INBOX')" id="nav-starred"
-                class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200 cursor-pointer">
-                <span>Starred</span>
-                <span id="badge-starred" class="text-[11px] text-zinc-500">0</span>
-              </button>
-              <button type="button" onclick="setFilter('ALL', 'Sent')" id="nav-sent"
-                class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200 cursor-pointer">
-                <span>Sent Mail</span>
-              </button>
-              <button type="button" onclick="setFilter('ALL', 'Trash')" id="nav-trash"
-                class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200 cursor-pointer">
-                <span>Trash</span>
-              </button>
-            </div>
-          </div>
+          <!-- Primary Gmail Navigation Pills -->
+          <nav class="space-y-0.5">
+            <button type="button" onclick="setFilter('ALL', 'INBOX')" id="nav-all"
+              class="w-full flex items-center justify-between px-4 py-2 rounded-full text-xs font-bold bg-[#C2E7FF] dark:bg-[#004A77] text-[#001D35] dark:text-[#C2E7FF] cursor-pointer">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+                <span>All Inboxes (4)</span>
+              </span>
+              <span id="badge-all-unread" class="text-xs font-bold">0</span>
+            </button>
 
-          <!-- 4 Individual Receiving Accounts -->
-          <div>
-            <div class="px-2 flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">4 Receiving Emails</span>
-              <button type="button" onclick="openSettingsModal()" class="text-[10px] text-indigo-400 hover:underline cursor-pointer">Edit</button>
+            <button type="button" onclick="setFilter('STARRED', 'INBOX')" id="nav-starred"
+              class="w-full flex items-center justify-between px-4 py-2 rounded-full text-xs font-medium text-[#444746] dark:text-[#C4C7C5] hover:bg-[#EAF1FB] dark:hover:bg-[#282A2C] cursor-pointer">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+                <span>Starred</span>
+              </span>
+              <span id="badge-starred" class="text-[11px]">0</span>
+            </button>
+
+            <button type="button" onclick="setFilter('ALL', 'Sent')" id="nav-sent"
+              class="w-full flex items-center justify-between px-4 py-2 rounded-full text-xs font-medium text-[#444746] dark:text-[#C4C7C5] hover:bg-[#EAF1FB] dark:hover:bg-[#282A2C] cursor-pointer">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                <span>Sent</span>
+              </span>
+            </button>
+
+            <button type="button" onclick="setFilter('ALL', 'Trash')" id="nav-trash"
+              class="w-full flex items-center justify-between px-4 py-2 rounded-full text-xs font-medium text-[#444746] dark:text-[#C4C7C5] hover:bg-[#EAF1FB] dark:hover:bg-[#282A2C] cursor-pointer">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                <span>Trash</span>
+              </span>
+            </button>
+          </nav>
+
+          <!-- 4 Receiving Inboxes Section -->
+          <div class="pt-2">
+            <div class="px-4 flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-semibold text-[#444746] dark:text-[#C4C7C5]">Receiving Inboxes (4)</span>
+              <button type="button" onclick="openSettingsModal()" class="text-[11px] font-semibold text-[#0B57D0] dark:text-[#A8C7FA] hover:underline cursor-pointer">Edit</button>
             </div>
-            <div id="sidebar-accounts" class="space-y-1.5"></div>
+            <div id="sidebar-accounts" class="space-y-0.5"></div>
           </div>
         </div>
 
-        <!-- 4-Inbox Connection Health Monitor -->
-        <div class="mt-4 p-3 rounded-xl bg-zinc-950 border border-zinc-800/90">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] font-semibold text-zinc-300">4-Inbox Connection Health</span>
-            <button type="button" onclick="testLiveConnections()" class="text-[11px] text-indigo-400 hover:underline font-medium cursor-pointer">Test Live</button>
+        <!-- 4-Inbox Auto-Fetch Health Monitor -->
+        <div class="mt-4 p-3 rounded-2xl bg-white dark:bg-[#1E1F20] border border-[#E0E3EB] dark:border-[#333537]">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold text-[#1F1F1F] dark:text-[#E3E3E3]">Auto-Fetch Status</span>
+            <span id="last-synced-badge" class="text-[10px] text-[#444746] dark:text-[#C4C7C5]">Ready</span>
           </div>
-          <div id="health-list" class="space-y-1.5 text-[11px] text-zinc-400"></div>
+          <div id="health-list" class="space-y-1.5 text-[11px] text-[#444746] dark:text-[#C4C7C5]"></div>
         </div>
       </aside>
 
-      <!-- PANE 2: MIDDLE MESSAGE LIST -->
-      <section id="list-pane" class="w-full md:w-96 border-r border-zinc-800/90 bg-zinc-950 flex flex-col overflow-hidden shrink-0">
-        <div class="px-4 py-3 border-b border-zinc-800/80 flex items-center justify-between bg-zinc-900/30 shrink-0">
-          <div class="min-w-0 pr-2">
-            <h2 id="list-title" class="text-xs font-bold uppercase tracking-wider text-zinc-200 truncate">All 4 Receiving Inboxes</h2>
-            <p id="list-subtitle" class="text-[11px] text-zinc-500 mt-0.5">0 messages</p>
-          </div>
-          <label class="flex items-center gap-1.5 text-[11px] text-zinc-400 cursor-pointer shrink-0">
-            <input id="unread-only-toggle" type="checkbox" onchange="renderEmailList()" class="rounded bg-zinc-800 border-zinc-700 text-indigo-600" />
-            <span>Unread only</span>
-          </label>
-        </div>
+      <!-- MAIN GMAIL ROUNDED SURFACE (MESSAGE LIST + READER) -->
+      <div class="flex-1 flex flex-col bg-white dark:bg-[#1E1F20] sm:rounded-2xl border border-[#E0E3EB] dark:border-[#333537] overflow-hidden shadow-xs min-w-0">
 
-        <div id="email-list-container" class="flex-1 overflow-y-auto divide-y divide-zinc-800/60"></div>
-      </section>
+        <!-- Gmail Action Toolbar -->
+        <div class="h-12 px-3 sm:px-4 border-b border-[#E0E3EB] dark:border-[#333537] flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-1 sm:gap-2 min-w-0">
+            <input id="select-all-checkbox" type="checkbox" onchange="toggleSelectAll(this.checked)" title="Select all"
+              class="w-4 h-4 rounded border-[#C4C7C5] text-[#0B57D0] cursor-pointer" />
 
-      <!-- PANE 3: RIGHT EMAIL READER -->
-      <main id="reader-pane" class="hidden md:flex flex-1 bg-zinc-950 flex-col overflow-hidden min-w-0">
-        <!-- Empty State -->
-        <div id="reader-empty" class="flex-1 flex flex-col items-center justify-center text-center p-8 text-zinc-500">
-          <div class="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-indigo-400 mb-4">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
-          </div>
-          <p class="text-sm font-semibold text-zinc-300">Select an email to read</p>
-          <p class="text-xs text-zinc-500 mt-1.5 max-w-md leading-relaxed">
-            Click <strong class="text-zinc-300">Fetch Live Emails</strong> in the top bar to pull real messages from all 4 receiving inboxes, or click <strong class="text-zinc-300">Configure 5 Emails</strong> to update your addresses.
-          </p>
-        </div>
+            <button type="button" onclick="fetchAllEmails(false)" title="Refresh all 4 inboxes"
+              class="p-2 rounded-full hover:bg-[#F2F6FC] dark:hover:bg-[#282A2C] text-[#444746] dark:text-[#C4C7C5] transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
 
-        <!-- Active Email Content -->
-        <div id="reader-content" class="hidden flex-1 flex flex-col overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-zinc-800/90 bg-zinc-900/30 shrink-0">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-2 mb-2">
-                  <button type="button" onclick="closeMobileReader()" class="md:hidden px-2 py-1 rounded-lg bg-zinc-800 text-xs text-zinc-200">&larr; Back</button>
-                  <span id="reader-account-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono"></span>
-                  <span class="text-[11px] text-zinc-500 font-mono">via Master: <span id="reader-master-badge" class="text-zinc-300"></span></span>
-                </div>
-                <h1 id="reader-subject" class="text-base sm:text-lg font-bold text-white leading-snug"></h1>
-              </div>
+            <button type="button" onclick="bulkMarkRead(true)" title="Mark selected as read"
+              class="hidden sm:inline-flex px-2.5 py-1 rounded-full hover:bg-[#F2F6FC] dark:hover:bg-[#282A2C] text-xs font-medium text-[#444746] dark:text-[#C4C7C5] cursor-pointer">
+              Mark read
+            </button>
 
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="toggleSelectedStar()" id="reader-star-btn" class="p-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-400 cursor-pointer" title="Star">★</button>
-                <button type="button" onclick="toggleSelectedUnread()" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-xs text-zinc-300 cursor-pointer">Mark Unread</button>
-                <button type="button" onclick="deleteSelectedEmail()" class="px-2.5 py-1.5 rounded-xl bg-rose-950/50 border border-rose-800/50 hover:bg-rose-900/50 text-xs text-rose-300 cursor-pointer">Delete</button>
-              </div>
-            </div>
+            <button type="button" onclick="bulkDeleteSelected()" title="Delete selected"
+              class="hidden sm:inline-flex px-2.5 py-1 rounded-full hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-medium text-[#444746] dark:text-[#C4C7C5] hover:text-rose-600 cursor-pointer">
+              Delete
+            </button>
 
-            <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
-              <div>
-                <span class="font-semibold text-zinc-200" id="reader-sender-name"></span>
-                <span class="font-mono text-zinc-500 ml-1" id="reader-sender-email"></span>
-              </div>
-              <div id="reader-date" class="text-zinc-500"></div>
-            </div>
-            <div id="reader-attachments" class="mt-2.5 flex flex-wrap gap-2"></div>
+            <!-- Quick Inbox Filter Chips -->
+            <div id="filter-chips-bar" class="hidden md:flex items-center gap-1.5 pl-2 border-l border-[#E0E3EB] dark:border-[#333537] overflow-x-auto"></div>
           </div>
 
-          <!-- Message Body -->
-          <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-zinc-950">
-            <iframe id="reader-html-frame" sandbox="allow-same-origin" class="hidden w-full h-full min-h-[340px] rounded-xl bg-white border border-zinc-800"></iframe>
-            <pre id="reader-text-body" class="whitespace-pre-wrap font-sans text-sm text-zinc-200 leading-relaxed"></pre>
-          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="list-subtitle" class="text-xs text-[#444746] dark:text-[#C4C7C5]">0 messages</span>
 
-          <!-- Inline Quick Reply -->
-          <div class="p-4 border-t border-zinc-800/90 bg-zinc-900/50 shrink-0">
-            <div class="flex items-center justify-between text-[11px] text-zinc-400 mb-2">
-              <span>Replying from <strong id="reply-from-label" class="text-indigo-300 font-mono"></strong></span>
-              <span class="text-zinc-500">Authenticated via Master Session</span>
-            </div>
-            <div class="flex gap-2">
-              <textarea id="quick-reply-text" rows="2" placeholder="Write a live reply..."
-                class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-indigo-500 resize-none"></textarea>
-              <button type="button" onclick="sendQuickReply()"
-                class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition self-end cursor-pointer">
-                Send Reply
+            <!-- Reading Pane Layout Switcher (Full Gmail List vs Right Split Pane) -->
+            <div class="hidden lg:flex items-center rounded-lg border border-[#E0E3EB] dark:border-[#3C4043] overflow-hidden">
+              <button type="button" id="layout-btn-full" onclick="setLayoutMode('full')" title="Full Gmail List View"
+                class="px-2.5 py-1 text-[11px] font-medium bg-[#EAF1FB] dark:bg-[#004A77] text-[#0B57D0] dark:text-[#C2E7FF] cursor-pointer">
+                Full View
+              </button>
+              <button type="button" id="layout-btn-split" onclick="setLayoutMode('split')" title="Right Split Reading Pane"
+                class="px-2.5 py-1 text-[11px] font-medium text-[#444746] dark:text-[#C4C7C5] hover:bg-[#F2F6FC] dark:hover:bg-[#282A2C] cursor-pointer">
+                Split View
               </button>
             </div>
           </div>
         </div>
-      </main>
+
+        <!-- Workspace Content Area (Supports Both Classic Full Gmail View and Split View) -->
+        <div class="flex-1 flex overflow-hidden">
+
+          <!-- MESSAGE LIST PANE -->
+          <section id="list-pane" class="flex-1 flex flex-col overflow-hidden min-w-0">
+            <div id="email-list-container" class="flex-1 overflow-y-auto divide-y divide-[#ECEFF1] dark:divide-[#2C2D30]"></div>
+          </section>
+
+          <!-- MESSAGE READER PANE -->
+          <main id="reader-pane" class="hidden flex-1 flex-col overflow-hidden border-l border-[#E0E3EB] dark:border-[#333537] bg-white dark:bg-[#1E1F20] min-w-0">
+            <!-- Empty Placeholder (for Split View) -->
+            <div id="reader-empty" class="flex-1 flex flex-col items-center justify-center text-center p-8 text-[#444746] dark:text-[#C4C7C5]">
+              <svg class="w-12 h-12 mb-3 opacity-40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+              <p class="text-sm font-medium">Select an email to read</p>
+              <p class="text-xs opacity-75 mt-1">All 4 receiving inboxes auto-fetch automatically in the background.</p>
+            </div>
+
+            <!-- Active Email Reader -->
+            <div id="reader-content" class="hidden flex-1 flex flex-col overflow-hidden">
+              <!-- Reader Toolbar -->
+              <div class="px-4 sm:px-6 py-3 border-b border-[#E0E3EB] dark:border-[#333537] flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="closeReader()" title="Back to Inbox"
+                    class="p-2 rounded-full hover:bg-[#F2F6FC] dark:hover:bg-[#282A2C] text-[#444746] dark:text-[#C4C7C5] cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                  </button>
+                  <button type="button" onclick="deleteSelectedEmail()" title="Delete"
+                    class="p-2 rounded-full hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[#444746] dark:text-[#C4C7C5] hover:text-rose-600 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  </button>
+                  <button type="button" onclick="toggleSelectedUnread()" title="Mark as unread"
+                    class="px-3 py-1.5 rounded-full hover:bg-[#F2F6FC] dark:hover:bg-[#282A2C] text-xs font-medium text-[#444746] dark:text-[#C4C7C5] cursor-pointer">
+                    Mark unread
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <span id="reader-account-pill" class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold font-mono"></span>
+                  <button type="button" onclick="toggleSelectedStar()" id="reader-star-btn" class="p-1.5 rounded-full hover:bg-[#F2F6FC] dark:hover:bg-[#282A2C] text-lg leading-none cursor-pointer">★</button>
+                </div>
+              </div>
+
+              <!-- Email Subject & Sender Info -->
+              <div class="flex-1 overflow-y-auto px-5 sm:px-8 py-5">
+                <div class="flex flex-wrap items-center gap-2 mb-4">
+                  <h1 id="reader-subject" class="text-lg sm:text-xl font-normal text-[#1F1F1F] dark:text-white"></h1>
+                  <span class="px-2 py-0.5 rounded bg-[#F2F6FC] dark:bg-[#282A2C] text-[11px] text-[#444746] dark:text-[#C4C7C5] font-mono">
+                    via Master: <span id="reader-master-badge"></span>
+                  </span>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-[#ECEFF1] dark:border-[#2C2D30]">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div id="reader-sender-avatar" class="w-10 h-10 rounded-full bg-[#0B57D0] text-white font-semibold text-sm flex items-center justify-center shrink-0 uppercase">S</div>
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-baseline gap-1.5">
+                        <span id="reader-sender-name" class="text-sm font-semibold text-[#1F1F1F] dark:text-white truncate"></span>
+                        <span id="reader-sender-email" class="text-xs font-mono text-[#444746] dark:text-[#C4C7C5] truncate"></span>
+                      </div>
+                      <div class="text-xs text-[#444746] dark:text-[#C4C7C5]">
+                        to <span id="reader-to-email" class="font-mono font-medium"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="reader-date" class="text-xs text-[#444746] dark:text-[#C4C7C5] shrink-0"></div>
+                </div>
+
+                <div id="reader-attachments" class="mb-4 flex flex-wrap gap-2"></div>
+
+                <!-- Message Body -->
+                <iframe id="reader-html-frame" sandbox="allow-same-origin" class="hidden w-full min-h-[340px] rounded-xl bg-white border border-[#E0E3EB]"></iframe>
+                <pre id="reader-text-body" class="whitespace-pre-wrap font-sans text-sm text-[#1F1F1F] dark:text-[#E3E3E3] leading-relaxed"></pre>
+
+                <!-- Gmail-Style Inline Reply Box -->
+                <div class="mt-8 p-4 rounded-2xl border border-[#C4C7C5] dark:border-[#444746] bg-[#F6F8FC]/60 dark:bg-[#131314]">
+                  <div class="text-xs text-[#444746] dark:text-[#C4C7C5] mb-2 flex items-center justify-between">
+                    <span>Reply from <strong id="reply-from-label" class="font-mono text-[#0B57D0] dark:text-[#A8C7FA]"></strong></span>
+                  </div>
+                  <textarea id="quick-reply-text" rows="3" placeholder="Click here to write your reply..."
+                    class="w-full p-2.5 rounded-xl bg-white dark:bg-[#1E1F20] border border-[#E0E3EB] dark:border-[#333537] text-xs sm:text-sm text-[#1F1F1F] dark:text-white focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#A8C7FA] resize-none"></textarea>
+                  <div class="mt-2.5 flex justify-end">
+                    <button type="button" onclick="sendQuickReply()"
+                      class="px-5 py-2 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] dark:bg-[#A8C7FA] dark:hover:bg-[#8AB4F8] text-white dark:text-[#062E6F] text-xs font-semibold transition cursor-pointer">
+                      Send
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 1: CONFIGURE 5 EMAILS (1 MASTER + 4 RECEIVING ACCOUNTS)         -->
+  <!-- FLOATING GMAIL COMPOSE WINDOW (BOTTOM-RIGHT)                          -->
   <!-- ===================================================================== -->
-  <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-4xl max-h-[90vh] bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+  <div id="compose-modal" class="fixed bottom-0 right-4 sm:right-8 z-50 hidden w-full max-w-md bg-white dark:bg-[#1E1F20] border border-[#C4C7C5] dark:border-[#444746] rounded-t-2xl shadow-2xl overflow-hidden">
+    <div class="px-4 py-2.5 bg-[#F2F6FC] dark:bg-[#282A2C] flex items-center justify-between border-b border-[#E0E3EB] dark:border-[#333537]">
+      <span class="text-xs font-semibold text-[#1F1F1F] dark:text-white">New Message</span>
+      <button type="button" onclick="closeComposeModal()" class="text-[#444746] dark:text-[#C4C7C5] hover:text-black dark:hover:text-white text-sm cursor-pointer">✕</button>
+    </div>
+    <div class="p-4 space-y-2.5">
+      <div class="flex items-center gap-2 border-b border-[#ECEFF1] dark:border-[#2C2D30] pb-2">
+        <span class="text-xs text-[#444746] dark:text-[#C4C7C5] w-12">From</span>
+        <select id="compose-from" class="flex-1 bg-transparent text-xs font-mono font-medium text-[#1F1F1F] dark:text-white focus:outline-none"></select>
+      </div>
+      <div class="flex items-center gap-2 border-b border-[#ECEFF1] dark:border-[#2C2D30] pb-2">
+        <span class="text-xs text-[#444746] dark:text-[#C4C7C5] w-12">To</span>
+        <input id="compose-to" type="email" placeholder="recipient@example.com" class="flex-1 bg-transparent text-xs text-[#1F1F1F] dark:text-white focus:outline-none" />
+      </div>
+      <div class="flex items-center gap-2 border-b border-[#ECEFF1] dark:border-[#2C2D30] pb-2">
+        <span class="text-xs text-[#444746] dark:text-[#C4C7C5] w-12">Subject</span>
+        <input id="compose-subject" type="text" placeholder="Subject" class="flex-1 bg-transparent text-xs text-[#1F1F1F] dark:text-white focus:outline-none" />
+      </div>
+      <textarea id="compose-body" rows="7" placeholder="Write your message..." class="w-full bg-transparent text-xs sm:text-sm text-[#1F1F1F] dark:text-white focus:outline-none resize-none"></textarea>
+      <div class="pt-2 flex items-center justify-between">
+        <button type="button" onclick="sendComposedEmail()"
+          class="px-6 py-2 rounded-full bg-[#0B57D0] hover:bg-[#0842A0] dark:bg-[#A8C7FA] dark:hover:bg-[#8AB4F8] text-white dark:text-[#062E6F] text-xs font-semibold transition cursor-pointer">
+          Send
+        </button>
+        <button type="button" onclick="closeComposeModal()" class="text-xs text-[#444746] dark:text-[#C4C7C5] hover:underline cursor-pointer">Discard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CONFIGURE 5 EMAILS & AUTO-FETCH SETTINGS                       -->
+  <!-- ===================================================================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-4xl max-h-[90vh] bg-white dark:bg-[#1E1F20] border border-[#E0E3EB] dark:border-[#333537] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#E0E3EB] dark:border-[#333537] flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold text-white">Configure 1 Master Login + 4 Receiving Emails</h3>
-          <p class="text-xs text-zinc-400">Stored strictly in your browser's <code class="font-mono text-indigo-300">localStorage</code> — safe for public GitHub Pages.</p>
+          <h3 class="text-base font-semibold text-[#1F1F1F] dark:text-white">Configure 1 Master Login + 4 Receiving Emails</h3>
+          <p class="text-xs text-[#444746] dark:text-[#C4C7C5]">Saved exclusively in your browser's <code class="font-mono text-[#0B57D0] dark:text-[#A8C7FA]">localStorage</code> — safe for public GitHub Pages.</p>
         </div>
-        <button type="button" onclick="closeSettingsModal()" class="text-zinc-400 hover:text-white text-lg cursor-pointer">✕</button>
+        <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-full hover:bg-[#F2F6FC] dark:hover:bg-[#282A2C] text-[#444746] dark:text-[#C4C7C5] cursor-pointer">✕</button>
       </div>
 
-      <div class="p-6 overflow-y-auto space-y-6">
-        <!-- Master Configuration -->
-        <div class="p-4 rounded-xl bg-indigo-950/20 border border-indigo-500/30 space-y-3">
-          <div class="text-xs font-bold uppercase tracking-wider text-indigo-400">1. Master Login & Connection Engine</div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="p-6 overflow-y-auto space-y-5">
+        <!-- Master Login & Auto-Fetch Interval -->
+        <div class="p-4 rounded-2xl bg-[#F6F8FC] dark:bg-[#131314] border border-[#D3E3FD] dark:border-[#333537] space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-[#0B57D0] dark:text-[#A8C7FA]">1. Master Account & Auto-Fetch Polling</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">Master Login Email</label>
-              <input id="cfg-master-email" type="email" placeholder="master@gmail.com" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-mono text-white" />
+              <label class="block text-[11px] text-[#444746] dark:text-[#C4C7C5] mb-1">Master Login Email</label>
+              <input id="cfg-master-email" type="email" placeholder="master@gmail.com" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#1E1F20] border border-[#C4C7C5] dark:border-[#444746] text-xs font-mono" />
             </div>
             <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">Google OAuth Client ID (for Gmail Mode)</label>
-              <input id="cfg-google-clientid" type="text" placeholder="xxxx.apps.googleusercontent.com" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-mono text-white" />
+              <label class="block text-[11px] text-[#444746] dark:text-[#C4C7C5] mb-1">Google OAuth Client ID</label>
+              <input id="cfg-google-clientid" type="text" placeholder="xxxx.apps.googleusercontent.com" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#1E1F20] border border-[#C4C7C5] dark:border-[#444746] text-xs font-mono" />
             </div>
             <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">Cloud IMAP Relay URL (for Relay Mode)</label>
-              <input id="cfg-relay-url" type="url" placeholder="https://your-relay.onrender.com" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-mono text-white" />
+              <label class="block text-[11px] text-[#444746] dark:text-[#C4C7C5] mb-1">Cloud Relay URL (Optional)</label>
+              <input id="cfg-relay-url" type="url" placeholder="https://your-relay.onrender.com" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#1E1F20] border border-[#C4C7C5] dark:border-[#444746] text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#444746] dark:text-[#C4C7C5] mb-1">Auto-Fetch Interval</label>
+              <select id="cfg-autofetch-ms" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#1E1F20] border border-[#C4C7C5] dark:border-[#444746] text-xs">
+                <option value="15000">Every 15 seconds</option>
+                <option value="30000">Every 30 seconds</option>
+                <option value="60000">Every 1 minute</option>
+                <option value="300000">Every 5 minutes</option>
+                <option value="0">Manual only (Off)</option>
+              </select>
             </div>
           </div>
         </div>
 
-        <!-- 4 Receiving Emails -->
-        <div id="cfg-accounts-container" class="space-y-3.5"></div>
+        <!-- 4 Receiving Inboxes -->
+        <div id="cfg-accounts-container" class="space-y-3"></div>
       </div>
 
-      <div class="px-6 py-4 border-t border-zinc-800 bg-zinc-900/90 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onclick="resetDefaultConfig()" class="text-xs text-rose-400 hover:underline cursor-pointer">Reset to Blank Defaults</button>
+      <div class="px-6 py-4 border-t border-[#E0E3EB] dark:border-[#333537] flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="resetDefaultConfig()" class="text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Reset to Blank Defaults</button>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs text-zinc-300 cursor-pointer">Cancel</button>
-          <button type="button" onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer">Save All 5 Emails</button>
+          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-full bg-[#F6F8FC] dark:bg-[#282A2C] text-xs font-medium cursor-pointer">Cancel</button>
+          <button type="button" onclick="saveSettings()" class="px-5 py-2 rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] text-white dark:text-[#062E6F] text-xs font-semibold cursor-pointer">Save & Auto-Fetch</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 2: COMPOSE / SEND AS MODAL                                      -->
+  <!-- MODAL: COMPANION SERVER RELAY CODE VIEWER                             -->
   <!-- ===================================================================== -->
-  <div id="compose-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-lg bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between">
-        <h3 class="text-sm font-bold text-white">New Email (Send As 1 of 4 Receiving Emails)</h3>
-        <button type="button" onclick="closeComposeModal()" class="text-zinc-400 hover:text-white cursor-pointer">✕</button>
+  <div id="relay-code-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl max-h-[88vh] bg-white dark:bg-[#1E1F20] border border-[#E0E3EB] dark:border-[#333537] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#E0E3EB] dark:border-[#333537] flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-semibold">Companion Node.js IMAP/SMTP Relay (server.js)</h3>
+          <p class="text-xs text-[#444746] dark:text-[#C4C7C5]">Deploy on Render/Railway if you want to connect standard @gmail.com accounts using App Passwords.</p>
+        </div>
+        <button type="button" onclick="closeRelayCodeModal()" class="p-2 rounded-full hover:bg-[#F2F6FC] dark:hover:bg-[#282A2C] cursor-pointer">✕</button>
       </div>
-      <div class="p-5 space-y-3">
-        <div>
-          <label class="block text-[11px] text-zinc-400 mb-1">Send From (Receiving Account)</label>
-          <select id="compose-from" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-white"></select>
+      <div class="p-6 overflow-y-auto space-y-3">
+        <div class="flex justify-end">
+          <button type="button" onclick="copyRelayCode()" class="px-4 py-1.5 rounded-full bg-[#0B57D0] dark:bg-[#A8C7FA] text-white dark:text-[#062E6F] text-xs font-semibold cursor-pointer">Copy server.js</button>
         </div>
-        <div>
-          <label class="block text-[11px] text-zinc-400 mb-1">To</label>
-          <input id="compose-to" type="email" placeholder="recipient@example.com" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white" />
-        </div>
-        <div>
-          <label class="block text-[11px] text-zinc-400 mb-1">Subject</label>
-          <input id="compose-subject" type="text" placeholder="Subject line" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white" />
-        </div>
-        <div>
-          <label class="block text-[11px] text-zinc-400 mb-1">Message</label>
-          <textarea id="compose-body" rows="6" placeholder="Write your message..." class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white"></textarea>
-        </div>
-      </div>
-      <div class="px-5 py-3.5 border-t border-zinc-800 flex justify-end gap-2">
-        <button type="button" onclick="closeComposeModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs text-zinc-300 cursor-pointer">Cancel</button>
-        <button type="button" onclick="sendComposedEmail()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white cursor-pointer">Send Email</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL 3: COMPANION SERVER RELAY CODE MODAL                            -->
-  <!-- ===================================================================== -->
-  <div id="relay-code-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-3xl max-h-[88vh] bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold text-white">Companion Cloud IMAP/SMTP Relay Server</h3>
-          <p class="text-xs text-zinc-400">Optional Node.js backend if you use non-Gmail IMAP servers (Outlook, Yahoo, Zoho, Custom Domains).</p>
-        </div>
-        <button type="button" onclick="closeRelayCodeModal()" class="text-zinc-400 hover:text-white text-lg cursor-pointer">✕</button>
-      </div>
-      <div class="p-6 overflow-y-auto space-y-4">
-        <p class="text-xs text-zinc-300 leading-relaxed">
-          If all 4 of your receiving accounts are Gmail/Google Workspace, you do <strong>not</strong> need a server—use the <strong>Direct Browser Gmail API</strong> tab on the login screen. For standard IMAP/SMTP providers, deploy this <code class="font-mono text-indigo-300">server.js</code> on Render, Railway, or Fly.io and paste its HTTPS URL into the Relay URL field.
-        </p>
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-zinc-300 font-mono">server.js (ImapFlow + Nodemailer)</span>
-          <button type="button" onclick="copyRelayCode()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer">Copy Code</button>
-        </div>
-        <pre id="relay-server-snippet" class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-[11px] font-mono text-emerald-300 overflow-x-auto leading-relaxed"></pre>
+        <pre id="relay-server-snippet" class="p-4 rounded-2xl bg-[#131314] text-emerald-300 text-[11px] font-mono overflow-x-auto leading-relaxed"></pre>
       </div>
     </div>
   </div>
 
   <script>
     // =========================================================================
-    // STATE & LOCALSTORAGE CONFIGURATION (ZERO HARDCODED CREDENTIALS)
+    // STATE, THEME & LOCALSTORAGE PERSISTENCE
     // =========================================================================
-    const CONFIG_STORAGE_KEY = 'ghpages_unified_5email_cfg_v1';
+    const STORAGE_KEY = 'gmail_hub_5emails_v2';
 
-    function defaultSettings() {
+    function getDefaultSettings() {
       return {
+        theme: 'light', // 'light' | 'dark'
+        layout: 'full', // 'full' | 'split'
         engine: 'gmail', // 'gmail' | 'relay'
+        autoFetchMs: 30000,
         masterEmail: '',
         googleClientId: '',
         relayUrl: '',
         accounts: [
-          { id: 'acc_1', label: 'Primary Inbox', email: 'inbox1@example.com', color: '#6366f1', accessMode: 'delegate' },
-          { id: 'acc_2', label: 'Billing & Invoices', email: 'inbox2@example.com', color: '#10b981', accessMode: 'delegate' },
-          { id: 'acc_3', label: 'Support & Orders', email: 'inbox3@example.com', color: '#f59e0b', accessMode: 'forward_filter' },
-          { id: 'acc_4', label: 'Private Alerts', email: 'inbox4@example.com', color: '#ec4899', accessMode: 'forward_filter' },
+          { id: 'acc_1', label: 'Inbox 1', email: 'inbox1@gmail.com', color: '#0B57D0', accessMode: 'forward_filter' },
+          { id: 'acc_2', label: 'Inbox 2', email: 'inbox2@gmail.com', color: '#188038', accessMode: 'forward_filter' },
+          { id: 'acc_3', label: 'Inbox 3', email: 'inbox3@gmail.com', color: '#E37400', accessMode: 'forward_filter' },
+          { id: 'acc_4', label: 'Inbox 4', email: 'inbox4@gmail.com', color: '#C5221F', accessMode: 'forward_filter' },
         ],
       };
     }
 
     let settings = loadSettings();
-    let session = {
-      authenticated: false,
-      engine: 'gmail',
-      token: '', // Google OAuth access_token OR Relay Bearer token
-    };
+    let session = { authenticated: false, engine: 'gmail', token: '', isDemo: false };
     let emails = [];
     let selectedEmail = null;
-    let activeAccountFilter = 'ALL'; // 'ALL' | 'STARRED' | 'acc_1'..'acc_4'
-    let activeFolder = 'INBOX'; // 'INBOX' | 'Sent' | 'Trash'
+    let checkedUids = new Set();
+    let activeAccountFilter = 'ALL';
+    let activeFolder = 'INBOX';
     let healthStatuses = [];
+    let autoFetchTimer = null;
+    let knownMessageKeys = new Set();
+    let demoCounter = 100;
 
     function loadSettings() {
       try {
-        const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length === 4) {
-            return parsed;
+            return { ...getDefaultSettings(), ...parsed };
           }
         }
       } catch (e) {}
-      return defaultSettings();
+      return getDefaultSettings();
     }
 
     function persistSettings() {
       try {
-        localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(settings));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
       } catch (e) {}
+    }
+
+    // Light & Dark Mode Switcher
+    function applyTheme(theme) {
+      settings.theme = theme === 'dark' ? 'dark' : 'light';
+      const html = document.documentElement;
+      if (settings.theme === 'dark') html.classList.add('dark');
+      else html.classList.remove('dark');
+      persistSettings();
+    }
+
+    function toggleTheme() {
+      applyTheme(settings.theme === 'dark' ? 'light' : 'dark');
     }
 
     function showToast(msg, isError = false) {
@@ -558,14 +684,14 @@
       const dot = document.getElementById('toast-dot');
       const txt = document.getElementById('toast-msg');
       txt.textContent = msg;
-      dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${isError ? 'bg-rose-400' : 'bg-emerald-400'}`;
+      dot.className = `w-2 h-2 rounded-full shrink-0 ${isError ? 'bg-rose-500' : 'bg-emerald-400'}`;
       el.classList.remove('hidden');
-      el.classList.add('flex', 'toast-anim');
+      el.classList.add('flex', 'snackbar-anim');
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => {
         el.classList.add('hidden');
-        el.classList.remove('flex', 'toast-anim');
-      }, 4200);
+        el.classList.remove('flex', 'snackbar-anim');
+      }, 4000);
     }
 
     function escapeHtml(str) {
@@ -579,24 +705,23 @@
     }
 
     // =========================================================================
-    // LOGIN SCREEN INITIALIZATION & ENGINE TOGGLE
+    // LOGIN SCREEN & ENGINE SWITCHING
     // =========================================================================
-    function syncLoginScreenInputs() {
+    function syncLoginScreen() {
       document.getElementById('gmail-master-input').value = settings.masterEmail || '';
       document.getElementById('gmail-clientid-input').value = settings.googleClientId || '';
       document.getElementById('relay-url-input').value = settings.relayUrl || '';
       document.getElementById('relay-email-input').value = settings.masterEmail || '';
 
-      const preview = document.getElementById('login-preview-list');
-      preview.innerHTML = settings.accounts
+      document.getElementById('login-preview-list').innerHTML = settings.accounts
         .map(
           (a) => `
-          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800/90 text-xs">
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#F6F8FC] dark:bg-[#131314] border border-[#E0E3EB] dark:border-[#333537] text-xs">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(a.color)}"></span>
-              <span class="font-mono text-[11px] text-zinc-200 truncate">${escapeHtml(a.email)}</span>
+              <span class="font-mono text-[11px] truncate">${escapeHtml(a.email)}</span>
             </div>
-            <span class="text-[10px] text-zinc-500 shrink-0">${escapeHtml(a.label)}</span>
+            <span class="text-[10px] text-[#444746] dark:text-[#C4C7C5] shrink-0">${escapeHtml(a.label)}</span>
           </div>
         `
         )
@@ -608,48 +733,42 @@
     function switchEngine(engine) {
       settings.engine = engine;
       persistSettings();
-
       const tabGmail = document.getElementById('engine-tab-gmail');
       const tabRelay = document.getElementById('engine-tab-relay');
       const panelGmail = document.getElementById('login-panel-gmail');
       const panelRelay = document.getElementById('login-panel-relay');
 
+      const activeCls = 'py-2.5 px-3.5 rounded-xl text-left transition cursor-pointer bg-[#0B57D0] dark:bg-[#A8C7FA] text-white dark:text-[#062E6F] shadow-xs';
+      const inactiveCls = 'py-2.5 px-3.5 rounded-xl text-left transition cursor-pointer text-[#444746] dark:text-[#C4C7C5] hover:bg-[#EAF1FB] dark:hover:bg-[#282A2C]';
+
       if (engine === 'gmail') {
-        tabGmail.className = 'py-2.5 px-3 rounded-lg text-left transition cursor-pointer bg-indigo-600 text-white shadow';
-        tabRelay.className = 'py-2.5 px-3 rounded-lg text-left transition cursor-pointer text-zinc-400 hover:text-zinc-200';
+        tabGmail.className = activeCls;
+        tabRelay.className = inactiveCls;
         panelGmail.classList.remove('hidden');
         panelRelay.classList.add('hidden');
       } else {
-        tabRelay.className = 'py-2.5 px-3 rounded-lg text-left transition cursor-pointer bg-indigo-600 text-white shadow';
-        tabGmail.className = 'py-2.5 px-3 rounded-lg text-left transition cursor-pointer text-zinc-400 hover:text-zinc-200';
+        tabRelay.className = activeCls;
+        tabGmail.className = inactiveCls;
         panelRelay.classList.remove('hidden');
         panelGmail.classList.add('hidden');
       }
     }
 
     // =========================================================================
-    // ENGINE 1: DIRECT BROWSER GMAIL API (GOOGLE IDENTITY SERVICES)
+    // ENGINE A: DIRECT BROWSER GMAIL API
     // =========================================================================
     function startGmailOAuthLogin() {
       const masterEmail = document.getElementById('gmail-master-input').value.trim();
       const clientId = document.getElementById('gmail-clientid-input').value.trim();
-
-      if (!masterEmail) {
-        showToast('Please enter your 1 Master Login Email.', true);
-        return;
-      }
-      if (!clientId) {
-        showToast('Please enter your Google OAuth 2.0 Web Client ID (or click Setup 5 Emails).', true);
-        return;
-      }
+      if (!masterEmail) return showToast('Enter your 1 Master Login Email.', true);
+      if (!clientId) return showToast('Enter your Google OAuth Web Client ID (or click Preview Demo Mode).', true);
 
       settings.masterEmail = masterEmail;
       settings.googleClientId = clientId;
       persistSettings();
 
       if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        showToast('Google Identity script is still loading. Please try again in a second.', true);
-        return;
+        return showToast('Google Identity library is still loading. Try again in a moment.', true);
       }
 
       try {
@@ -657,69 +776,51 @@
           client_id: clientId,
           scope: 'https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.send',
           hint: masterEmail,
-          callback: (tokenResponse) => {
-            if (tokenResponse && tokenResponse.access_token) {
-              session = {
-                authenticated: true,
-                engine: 'gmail',
-                token: tokenResponse.access_token,
-              };
+          callback: (resp) => {
+            if (resp && resp.access_token) {
+              session = { authenticated: true, engine: 'gmail', token: resp.access_token, isDemo: false };
               enterDashboard();
-              showToast('Master Google OAuth active! Fetching all 4 receiving inboxes...');
+              showToast('Signed in! Auto-fetching all 4 receiving inboxes...');
             } else {
-              showToast('Google authorization was cancelled or failed.', true);
+              showToast('Google sign-in was cancelled.', true);
             }
           },
         });
         tokenClient.requestAccessToken({ prompt: 'consent' });
       } catch (err) {
-        showToast(err.message || 'OAuth initialization failed', true);
+        showToast(err.message || 'OAuth initialization error', true);
       }
     }
 
-    // Decode Gmail URL-safe Base64 payloads cleanly with UTF-8 support
     function decodeBase64Url(data) {
       if (!data) return '';
       try {
-        const base64 = data.replace(/-/g, '+').replace(/_/g, '/');
-        const binStr = atob(base64);
-        const bytes = new Uint8Array(binStr.length);
-        for (let i = 0; i < binStr.length; i++) {
-          bytes[i] = binStr.charCodeAt(i);
-        }
+        const b64 = data.replace(/-/g, '+').replace(/_/g, '/');
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         return new TextDecoder('utf-8').decode(bytes);
       } catch (e) {
         return '';
       }
     }
 
-    function extractGmailParts(payload, result = { text: '', html: '', attachments: [] }) {
-      if (!payload) return result;
-      if (payload.filename && payload.body && payload.body.attachmentId) {
-        result.attachments.push({
-          filename: payload.filename,
-          size: payload.body.size || 0,
-        });
+    function extractGmailParts(payload, out = { text: '', html: '', attachments: [] }) {
+      if (!payload) return out;
+      if (payload.filename && payload.body?.attachmentId) {
+        out.attachments.push({ filename: payload.filename, size: payload.body.size || 0 });
       }
-      if (payload.mimeType === 'text/plain' && payload.body && payload.body.data) {
-        result.text += decodeBase64Url(payload.body.data);
-      } else if (payload.mimeType === 'text/html' && payload.body && payload.body.data) {
-        result.html += decodeBase64Url(payload.body.data);
-      }
-      if (Array.isArray(payload.parts)) {
-        for (const part of payload.parts) {
-          extractGmailParts(part, result);
-        }
-      }
-      return result;
+      if (payload.mimeType === 'text/plain' && payload.body?.data) out.text += decodeBase64Url(payload.body.data);
+      else if (payload.mimeType === 'text/html' && payload.body?.data) out.html += decodeBase64Url(payload.body.data);
+      if (Array.isArray(payload.parts)) payload.parts.forEach((p) => extractGmailParts(p, out));
+      return out;
     }
 
     async function fetchGmailAccountMessages(acc, folder, limit = 15) {
-      // Determine user path & search query based on accessMode ('delegate' vs 'forward_filter')
-      const isDelegated = acc.accessMode !== 'forward_filter';
+      const isDelegated = acc.accessMode === 'delegate';
       const userSegment = isDelegated ? encodeURIComponent(acc.email) : 'me';
 
-      let qParts = [];
+      const qParts = [];
       if (folder === 'INBOX') qParts.push('in:inbox');
       else if (folder === 'Sent') qParts.push('in:sent');
       else if (folder === 'Trash') qParts.push('in:trash');
@@ -729,36 +830,27 @@
       }
 
       const listUrl = `https://gmail.googleapis.com/gmail/v1/users/${userSegment}/messages?maxResults=${limit}&q=${encodeURIComponent(qParts.join(' '))}`;
-      const listRes = await fetch(listUrl, {
-        headers: { Authorization: `Bearer ${session.token}` },
-      });
-
+      const listRes = await fetch(listUrl, { headers: { Authorization: `Bearer ${session.token}` } });
       if (!listRes.ok) {
-        const errData = await listRes.json().catch(() => ({}));
-        throw new Error(errData.error?.message || `HTTP ${listRes.status}`);
+        const err = await listRes.json().catch(() => ({}));
+        throw new Error(err.error?.message || `HTTP ${listRes.status}`);
       }
-
       const listData = await listRes.json();
       const stubs = listData.messages || [];
 
-      const fullMessages = await Promise.all(
+      return await Promise.all(
         stubs.map(async (stub) => {
-          const msgUrl = `https://gmail.googleapis.com/gmail/v1/users/${userSegment}/messages/${stub.id}?format=full`;
-          const msgRes = await fetch(msgUrl, {
-            headers: { Authorization: `Bearer ${session.token}` },
-          });
+          const msgRes = await fetch(
+            `https://gmail.googleapis.com/gmail/v1/users/${userSegment}/messages/${stub.id}?format=full`,
+            { headers: { Authorization: `Bearer ${session.token}` } }
+          );
           const msg = await msgRes.json();
           const headers = msg.payload?.headers || [];
-          const getHeader = (name) =>
-            (headers.find((h) => h.name.toLowerCase() === name.toLowerCase()) || {}).value || '';
-
-          const fromRaw = getHeader('From');
-          const matchFrom = fromRaw.match(/^(.*?)\s*<(.+?)>$/);
-          const senderName = matchFrom ? matchFrom[1].replace(/^"|"$/g, '') : fromRaw || 'Unknown';
-          const senderEmail = matchFrom ? matchFrom[2] : fromRaw;
-
-          const parsedParts = extractGmailParts(msg.payload);
-          const labelIds = msg.labelIds || [];
+          const getH = (n) => (headers.find((h) => h.name.toLowerCase() === n.toLowerCase()) || {}).value || '';
+          const fromRaw = getH('From');
+          const mFrom = fromRaw.match(/^(.*?)\s*<(.+?)>$/);
+          const parts = extractGmailParts(msg.payload);
+          const labels = msg.labelIds || [];
 
           return {
             uid: msg.id,
@@ -769,25 +861,23 @@
             receivingEmail: acc.email,
             masterLoginEmail: settings.masterEmail,
             folder,
-            senderName,
-            senderEmail,
-            subject: getHeader('Subject') || '(No Subject)',
+            senderName: mFrom ? mFrom[1].replace(/^"|"$/g, '') : fromRaw || 'Sender',
+            senderEmail: mFrom ? mFrom[2] : fromRaw,
+            subject: getH('Subject') || '(No Subject)',
             snippet: msg.snippet || '',
-            textBody: parsedParts.text || msg.snippet || '',
-            htmlBody: parsedParts.html || null,
+            textBody: parts.text || msg.snippet || '',
+            htmlBody: parts.html || null,
             date: new Date(Number(msg.internalDate || Date.now())).toISOString(),
-            unread: labelIds.includes('UNREAD'),
-            starred: labelIds.includes('STARRED'),
-            attachments: parsedParts.attachments,
+            unread: labels.includes('UNREAD'),
+            starred: labels.includes('STARRED'),
+            attachments: parts.attachments,
           };
         })
       );
-
-      return fullMessages;
     }
 
     // =========================================================================
-    // ENGINE 2: CLOUD IMAP/SMTP RELAY LOGIN & API HELPER
+    // ENGINE B: CLOUD IMAP/SMTP RELAY
     // =========================================================================
     document.getElementById('login-panel-relay').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -804,23 +894,16 @@
           body: JSON.stringify({ email, password }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Relay authentication failed');
+        if (!res.ok) throw new Error(data.error || 'Relay login failed');
 
         settings.relayUrl = relayUrl;
         settings.masterEmail = data.masterEmail || email;
         if (Array.isArray(data.accounts) && data.accounts.length === 4) {
-          settings.accounts = data.accounts.map((a, idx) => ({
-            ...settings.accounts[idx],
-            ...a,
-          }));
+          settings.accounts = data.accounts.map((a, idx) => ({ ...settings.accounts[idx], ...a }));
         }
         persistSettings();
 
-        session = {
-          authenticated: true,
-          engine: 'relay',
-          token: data.token,
-        };
+        session = { authenticated: true, engine: 'relay', token: data.token, isDemo: false };
         enterDashboard();
         showToast('Connected to Cloud IMAP/SMTP Relay!');
       } catch (err) {
@@ -830,155 +913,220 @@
     });
 
     async function relayApi(path, options = {}) {
-      const headers = {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${session.token}`,
-        ...(options.headers || {}),
-      };
-      const res = await fetch(`${settings.relayUrl}${path}`, { ...options, headers });
+      const res = await fetch(`${settings.relayUrl}${path}`, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.token}`,
+          ...(options.headers || {}),
+        },
+      });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Relay API request failed');
+      if (!res.ok) throw new Error(data.error || 'Relay request failed');
       return data;
     }
 
     // =========================================================================
-    // UNIFIED DASHBOARD ACTIONS (FETCH, READ, STAR, DELETE, SEND)
+    // DEMO MODE (SIMULATED 4-INBOX LIVE AUTO-FETCHING)
     // =========================================================================
-    function enterDashboard() {
-      document.getElementById('login-screen').classList.add('hidden');
-      document.getElementById('app-screen').classList.remove('hidden');
-      document.getElementById('app-screen').classList.add('flex');
-
-      document.getElementById('header-master-email').textContent = settings.masterEmail;
-      document.getElementById('header-engine-badge').textContent =
-        session.engine === 'gmail' ? 'Direct Gmail API' : 'IMAP/SMTP Relay';
-
-      renderSidebarAccounts();
-      fetchAllEmails();
+    function startDemoMode() {
+      if (!settings.masterEmail) settings.masterEmail = 'master@gmail.com';
+      persistSettings();
+      session = { authenticated: true, engine: 'demo', token: 'demo', isDemo: true };
+      knownMessageKeys.clear();
+      emails = buildInitialDemoMessages();
+      emails.forEach((m) => knownMessageKeys.add(`${m.accountId}:${m.uid}`));
+      enterDashboard();
+      showToast('Demo Mode active — all 4 receiving inboxes will auto-fetch new emails!');
     }
 
-    function logout() {
-      session = { authenticated: false, engine: settings.engine, token: '' };
-      emails = [];
-      selectedEmail = null;
-      document.getElementById('app-screen').classList.add('hidden');
-      document.getElementById('app-screen').classList.remove('flex');
-      document.getElementById('login-screen').classList.remove('hidden');
-      syncLoginScreenInputs();
-      showToast('Master session locked.');
+    function buildInitialDemoMessages() {
+      const now = Date.now();
+      const [a1, a2, a3, a4] = settings.accounts;
+      return [
+        {
+          uid: 'demo_1',
+          accountId: a1.id,
+          accountLabel: a1.label,
+          accountColor: a1.color,
+          receivingEmail: a1.email,
+          masterLoginEmail: settings.masterEmail,
+          folder: 'INBOX',
+          senderName: 'Google Workspace Security',
+          senderEmail: 'no-reply@accounts.google.com',
+          subject: 'Delegated Master Session Verified for 4 Receiving Inboxes',
+          snippet: 'Your Master Login Email now has unified auto-fetch access across all 4 configured receiving addresses.',
+          textBody: `Hello,\n\nYour Master Login (${settings.masterEmail}) is now actively polling all 4 receiving inboxes:\n1. ${a1.email}\n2. ${a2.email}\n3. ${a3.email}\n4. ${a4.email}\n\nUse the Light/Dark switcher in the top header or configure your auto-fetch interval anytime.`,
+          htmlBody: null,
+          date: new Date(now - 1000 * 60 * 4).toISOString(),
+          unread: true,
+          starred: true,
+          attachments: [],
+        },
+        {
+          uid: 'demo_2',
+          accountId: a2.id,
+          accountLabel: a2.label,
+          accountColor: a2.color,
+          receivingEmail: a2.email,
+          masterLoginEmail: settings.masterEmail,
+          folder: 'INBOX',
+          senderName: 'Stripe Billing',
+          senderEmail: 'receipts@stripe.com',
+          subject: 'Invoice #INV-2026-8841 Paid ($149.00)',
+          snippet: 'Thank you for your payment. Your PDF receipt is attached for your accounting records.',
+          textBody: 'Hi there,\n\nThank you for your business. Your monthly cloud infrastructure invoice #INV-2026-8841 has been paid in full.',
+          htmlBody: null,
+          date: new Date(now - 1000 * 60 * 28).toISOString(),
+          unread: true,
+          starred: false,
+          attachments: [{ filename: 'Receipt-INV-8841.pdf', size: 84200 }],
+        },
+        {
+          uid: 'demo_3',
+          accountId: a3.id,
+          accountLabel: a3.label,
+          accountColor: a3.color,
+          receivingEmail: a3.email,
+          masterLoginEmail: settings.masterEmail,
+          folder: 'INBOX',
+          senderName: 'GitHub Notifications',
+          senderEmail: 'notifications@github.com',
+          subject: '[gmail-hub] GitHub Pages deployment succeeded',
+          snippet: 'Your static single-file multi-inbox client is live and serving HTTPS traffic.',
+          textBody: 'Deployment complete! Your single-file Gmail Hub is live on GitHub Pages with zero exposed credentials.',
+          htmlBody: null,
+          date: new Date(now - 1000 * 60 * 95).toISOString(),
+          unread: false,
+          starred: true,
+          attachments: [],
+        },
+        {
+          uid: 'demo_4',
+          accountId: a4.id,
+          accountLabel: a4.label,
+          accountColor: a4.color,
+          receivingEmail: a4.email,
+          masterLoginEmail: settings.masterEmail,
+          folder: 'INBOX',
+          senderName: 'Cloudflare Alerts',
+          senderEmail: 'alerts@cloudflare.com',
+          subject: 'SSL/TLS Certificate Renewed Automatically',
+          snippet: 'No action required. Your edge certificate has been renewed through 2027.',
+          textBody: 'Your SSL/TLS certificate renewed automatically with zero downtime.',
+          htmlBody: null,
+          date: new Date(now - 1000 * 60 * 210).toISOString(),
+          unread: false,
+          starred: false,
+          attachments: [],
+        },
+      ];
     }
 
-    function toggleMobileSidebar() {
-      const sidebar = document.getElementById('left-sidebar');
-      const backdrop = document.getElementById('mobile-backdrop');
-      const isClosed = sidebar.classList.contains('-translate-x-full');
-      if (isClosed) {
-        sidebar.classList.remove('-translate-x-full');
-        backdrop.classList.remove('hidden');
-      } else {
-        sidebar.classList.add('-translate-x-full');
-        backdrop.classList.add('hidden');
+    function simulateDemoAutoPoll() {
+      demoCounter++;
+      const acc = settings.accounts[demoCounter % 4];
+      const subjects = [
+        'New Customer Inquiry — Priority Follow-Up',
+        'Weekly Analytics Digest & Inbox Summary',
+        'Verification Code: 492018',
+        'Order #5092 Dispatched — Tracking Details Inside',
+      ];
+      const senders = [
+        { name: 'Alex Rivera', email: 'alex.rivera@clientdomain.com' },
+        { name: 'Automated Reports', email: 'digest@analytics-service.io' },
+        { name: 'Security Auth', email: 'verify@auth-gateway.com' },
+        { name: 'Logistics Desk', email: 'shipping@fulfillment-hub.com' },
+      ];
+      const pick = demoCounter % subjects.length;
+      const newMsg = {
+        uid: `demo_${demoCounter}`,
+        accountId: acc.id,
+        accountLabel: acc.label,
+        accountColor: acc.color,
+        receivingEmail: acc.email,
+        masterLoginEmail: settings.masterEmail,
+        folder: 'INBOX',
+        senderName: senders[pick].name,
+        senderEmail: senders[pick].email,
+        subject: subjects[pick],
+        snippet: `Auto-fetched message delivered to ${acc.email} via Master Login session.`,
+        textBody: `Hello,\n\nThis message arrived at ${acc.email} and was automatically fetched by your Master Login (${settings.masterEmail}).`,
+        htmlBody: null,
+        date: new Date().toISOString(),
+        unread: true,
+        starred: false,
+        attachments: [],
+      };
+      emails.unshift(newMsg);
+    }
+
+    // =========================================================================
+    // AUTO-FETCH POLLING ENGINE ACROSS ALL 4 RECEIVING INBOXES
+    // =========================================================================
+    function startAutoFetchPolling() {
+      stopAutoFetchPolling();
+      const ms = Number(settings.autoFetchMs || 0);
+      updateAutoFetchBadge();
+      if (ms > 0 && session.authenticated) {
+        autoFetchTimer = setInterval(() => {
+          if (!document.hidden && session.authenticated) {
+            fetchAllEmails(true);
+          }
+        }, ms);
       }
     }
 
-    function renderSidebarAccounts() {
-      const container = document.getElementById('sidebar-accounts');
-      container.innerHTML = settings.accounts
-        .map((acc) => {
-          const isActive = activeAccountFilter === acc.id && activeFolder === 'INBOX';
-          const unread = emails.filter((m) => m.accountId === acc.id && m.unread).length;
-          return `
-            <button type="button" onclick="setFilter('${acc.id}', 'INBOX')"
-              class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left transition cursor-pointer ${
-                isActive ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200'
-              }">
-              <div class="min-w-0 pr-2">
-                <div class="flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(acc.color)}"></span>
-                  <span class="text-xs font-semibold truncate">${escapeHtml(acc.label)}</span>
-                </div>
-                <div class="font-mono text-[10px] text-zinc-500 truncate pl-4">${escapeHtml(acc.email)}</div>
-              </div>
-              ${
-                unread > 0
-                  ? `<span class="px-1.5 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-[10px] font-bold text-zinc-200">${unread}</span>`
-                  : ''
-              }
-            </button>
-          `;
-        })
-        .join('');
-    }
-
-    function renderHealthList() {
-      const healthEl = document.getElementById('health-list');
-      if (!healthStatuses.length) {
-        healthEl.innerHTML = settings.accounts
-          .map(
-            (a) => `
-            <div class="flex items-center justify-between gap-1">
-              <span class="font-mono truncate text-[10px]">${escapeHtml(a.email)}</span>
-              <span class="text-zinc-500 shrink-0">Pending</span>
-            </div>
-          `
-          )
-          .join('');
-        return;
+    function stopAutoFetchPolling() {
+      if (autoFetchTimer) {
+        clearInterval(autoFetchTimer);
+        autoFetchTimer = null;
       }
-
-      healthEl.innerHTML = healthStatuses
-        .map((s) => {
-          const color =
-            s.status === 'connected'
-              ? 'text-emerald-400'
-              : s.status === 'unconfigured'
-              ? 'text-amber-400'
-              : 'text-rose-400';
-          const label = s.status === 'connected' ? `${s.count} msgs` : 'Error';
-          return `
-            <div class="flex items-center justify-between gap-1" title="${escapeHtml(s.error || 'Connected')}">
-              <span class="font-mono truncate text-[10px]">${escapeHtml(s.email)}</span>
-              <span class="${color} shrink-0 font-semibold">${label}</span>
-            </div>
-          `;
-        })
-        .join('');
     }
 
-    function setFilter(accountFilter, folder) {
-      activeAccountFilter = accountFilter;
-      const folderChanged = activeFolder !== folder;
-      activeFolder = folder;
-
-      ['nav-all', 'nav-starred', 'nav-sent', 'nav-trash'].forEach((id) => {
-        document.getElementById(id).className =
-          'w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200 cursor-pointer';
-      });
-
-      const activeClass =
-        'w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium bg-zinc-800 text-white cursor-pointer';
-      if (folder === 'Sent') document.getElementById('nav-sent').className = activeClass;
-      else if (folder === 'Trash') document.getElementById('nav-trash').className = activeClass;
-      else if (accountFilter === 'STARRED') document.getElementById('nav-starred').className = activeClass;
-      else if (accountFilter === 'ALL') document.getElementById('nav-all').className = activeClass;
-
-      // Close mobile drawer on selection
-      document.getElementById('left-sidebar').classList.add('-translate-x-full');
-      document.getElementById('mobile-backdrop').classList.add('hidden');
-
-      renderSidebarAccounts();
-      if (folderChanged) fetchAllEmails();
-      else renderEmailList();
+    function changeAutoFetchInterval(val) {
+      settings.autoFetchMs = Number(val);
+      persistSettings();
+      startAutoFetchPolling();
+      showToast(settings.autoFetchMs > 0 ? `Auto-fetch set to every ${formatInterval(settings.autoFetchMs)}` : 'Auto-fetch paused (Manual mode)');
     }
 
-    async function fetchAllEmails() {
+    function formatInterval(ms) {
+      if (!ms || ms <= 0) return 'Off';
+      if (ms < 60000) return `${ms / 1000}s`;
+      return `${ms / 60000}m`;
+    }
+
+    function updateAutoFetchBadge() {
+      const sel = document.getElementById('auto-fetch-select');
+      const lbl = document.getElementById('auto-fetch-label');
+      if (sel) sel.value = String(settings.autoFetchMs);
+      if (lbl) lbl.textContent = settings.autoFetchMs > 0 ? `Auto: ${formatInterval(settings.autoFetchMs)}` : 'Sync Now';
+    }
+
+    // Auto-fetch immediately when returning to the browser tab
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && session.authenticated && Number(settings.autoFetchMs) > 0) {
+        fetchAllEmails(true);
+      }
+    });
+
+    async function fetchAllEmails(isBackgroundPoll = false) {
+      if (!session.authenticated) return;
       const icon = document.getElementById('sync-icon');
-      const statusText = document.getElementById('sync-status-text');
       icon.classList.add('animate-spin');
-      statusText.textContent = 'Fetching all 4 inboxes...';
 
       try {
-        if (session.engine === 'gmail') {
+        if (session.engine === 'demo') {
+          if (isBackgroundPoll && activeFolder === 'INBOX') {
+            simulateDemoAutoPoll();
+          }
+          healthStatuses = settings.accounts.map((acc) => ({
+            email: acc.email,
+            status: 'connected',
+            count: emails.filter((m) => m.accountId === acc.id && m.folder === activeFolder).length,
+          }));
+        } else if (session.engine === 'gmail') {
           const results = await Promise.all(
             settings.accounts.map(async (acc) => {
               try {
@@ -989,11 +1137,8 @@
               }
             })
           );
-
           healthStatuses = results;
-          emails = results
-            .flatMap((r) => r.messages)
-            .sort((a, b) => new Date(b.date) - new Date(a.date));
+          emails = results.flatMap((r) => r.messages).sort((a, b) => new Date(b.date) - new Date(a.date));
         } else {
           const data = await relayApi(`/api/emails?folder=${encodeURIComponent(activeFolder)}&limit=20`);
           emails = data.emails || [];
@@ -1005,91 +1150,372 @@
           }));
         }
 
-        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        statusText.textContent = `Synced ${timeStr}`;
+        // Detect newly arrived emails across any of the 4 receiving inboxes
+        let newArrivals = 0;
+        emails.forEach((m) => {
+          const key = `${m.accountId}:${m.uid}`;
+          if (!knownMessageKeys.has(key)) {
+            knownMessageKeys.add(key);
+            if (isBackgroundPoll && m.unread) newArrivals++;
+          }
+        });
 
-        document.getElementById('badge-all-unread').textContent = emails.filter((e) => e.unread).length;
+        if (newArrivals > 0) {
+          showToast(`${newArrivals} new email${newArrivals === 1 ? '' : 's'} auto-fetched across your 4 inboxes`);
+        }
+
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('last-synced-badge').textContent = timeStr;
+        document.getElementById('badge-all-unread').textContent = emails.filter((e) => e.unread && e.folder === 'INBOX').length;
         document.getElementById('badge-starred').textContent = emails.filter((e) => e.starred).length;
 
         renderHealthList();
         renderSidebarAccounts();
+        renderFilterChips();
         renderEmailList();
       } catch (err) {
-        statusText.textContent = 'Sync failed';
-        showToast(err.message, true);
+        if (!isBackgroundPoll) showToast(err.message, true);
       } finally {
         icon.classList.remove('animate-spin');
       }
     }
 
-    async function testLiveConnections() {
-      showToast('Testing live connections across all 4 receiving inboxes...');
-      await fetchAllEmails();
-      const connectedCount = healthStatuses.filter((s) => s.status === 'connected').length;
-      showToast(`${connectedCount} of 4 receiving inboxes active!`, connectedCount === 0);
+    // =========================================================================
+    // DASHBOARD RENDERING & GMAIL NAVIGATION
+    // =========================================================================
+    function enterDashboard() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      document.getElementById('app-screen').classList.add('flex');
+
+      const master = settings.masterEmail || 'master@gmail.com';
+      document.getElementById('header-master-email').textContent = master;
+      document.getElementById('master-avatar').textContent = master.charAt(0).toUpperCase();
+      document.getElementById('header-engine-badge').textContent =
+        session.engine === 'gmail' ? 'Direct Gmail API' : session.engine === 'relay' ? 'IMAP Relay' : 'Live Demo';
+
+      setLayoutMode(settings.layout || 'full');
+      renderSidebarAccounts();
+      renderFilterChips();
+      fetchAllEmails(false);
+      startAutoFetchPolling();
     }
 
-    document.getElementById('search-input').addEventListener('input', renderEmailList);
+    function logout() {
+      stopAutoFetchPolling();
+      session = { authenticated: false, engine: settings.engine, token: '', isDemo: false };
+      emails = [];
+      selectedEmail = null;
+      checkedUids.clear();
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('flex');
+      document.getElementById('login-screen').classList.remove('hidden');
+      syncLoginScreen();
+      showToast('Signed out of Master session.');
+    }
 
-    function renderEmailList() {
+    function toggleSidebar() {
+      const sb = document.getElementById('left-sidebar');
+      const bd = document.getElementById('mobile-backdrop');
+      if (window.innerWidth < 1024) {
+        const closed = sb.classList.contains('-translate-x-full');
+        sb.classList.toggle('-translate-x-full', !closed);
+        bd.classList.toggle('hidden', !closed);
+      } else {
+        sb.classList.toggle('lg:hidden');
+      }
+    }
+
+    function setLayoutMode(mode) {
+      settings.layout = mode;
+      persistSettings();
+      const btnFull = document.getElementById('layout-btn-full');
+      const btnSplit = document.getElementById('layout-btn-split');
+      const listPane = document.getElementById('list-pane');
+      const readerPane = document.getElementById('reader-pane');
+
+      const activeCls = 'px-2.5 py-1 text-[11px] font-medium bg-[#EAF1FB] dark:bg-[#004A77] text-[#0B57D0] dark:text-[#C2E7FF] cursor-pointer';
+      const inactiveCls = 'px-2.5 py-1 text-[11px] font-medium text-[#444746] dark:text-[#C4C7C5] hover:bg-[#F2F6FC] dark:hover:bg-[#282A2C] cursor-pointer';
+
+      if (mode === 'split') {
+        btnSplit.className = activeCls;
+        btnFull.className = inactiveCls;
+        listPane.classList.remove('hidden', 'flex-1');
+        listPane.classList.add('w-full', 'lg:w-[400px]');
+        readerPane.classList.remove('hidden');
+        readerPane.classList.add('flex');
+        if (!selectedEmail) {
+          document.getElementById('reader-empty').classList.remove('hidden');
+          document.getElementById('reader-content').classList.add('hidden');
+        }
+      } else {
+        btnFull.className = activeCls;
+        btnSplit.className = inactiveCls;
+        listPane.classList.remove('w-full', 'lg:w-[400px]');
+        if (selectedEmail) {
+          listPane.classList.add('hidden');
+          readerPane.classList.remove('hidden');
+          readerPane.classList.add('flex');
+        } else {
+          listPane.classList.remove('hidden');
+          listPane.classList.add('flex-1');
+          readerPane.classList.add('hidden');
+          readerPane.classList.remove('flex');
+        }
+      }
+    }
+
+    function renderSidebarAccounts() {
+      const container = document.getElementById('sidebar-accounts');
+      container.innerHTML = settings.accounts
+        .map((acc) => {
+          const isActive = activeAccountFilter === acc.id && activeFolder === 'INBOX';
+          const unread = emails.filter((m) => m.accountId === acc.id && m.unread && m.folder === 'INBOX').length;
+          return `
+            <button type="button" onclick="setFilter('${acc.id}', 'INBOX')"
+              class="w-full flex items-center justify-between px-4 py-2 rounded-full text-left transition cursor-pointer ${
+                isActive
+                  ? 'bg-[#C2E7FF] dark:bg-[#004A77] text-[#001D35] dark:text-[#C2E7FF] font-bold'
+                  : 'text-[#444746] dark:text-[#C4C7C5] hover:bg-[#EAF1FB] dark:hover:bg-[#282A2C] font-medium'
+              }">
+              <div class="min-w-0 pr-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(acc.color)}"></span>
+                  <span class="text-xs truncate">${escapeHtml(acc.label)}</span>
+                </div>
+                <div class="font-mono text-[10px] opacity-75 truncate pl-5">${escapeHtml(acc.email)}</div>
+              </div>
+              ${unread > 0 ? `<span class="text-xs font-bold shrink-0">${unread}</span>` : ''}
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function renderFilterChips() {
+      const bar = document.getElementById('filter-chips-bar');
+      const allActive = activeAccountFilter === 'ALL';
+      const chips = [
+        `<button type="button" onclick="setFilter('ALL', '${activeFolder}')" class="px-2.5 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
+          allActive
+            ? 'bg-[#0B57D0] dark:bg-[#A8C7FA] text-white dark:text-[#062E6F]'
+            : 'bg-[#F6F8FC] dark:bg-[#282A2C] text-[#444746] dark:text-[#C4C7C5] hover:bg-[#EAF1FB]'
+        }">All 4</button>`,
+        ...settings.accounts.map((acc) => {
+          const active = activeAccountFilter === acc.id;
+          return `<button type="button" onclick="setFilter('${acc.id}', 'INBOX')" class="px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition cursor-pointer ${
+            active
+              ? 'bg-[#0B57D0] dark:bg-[#A8C7FA] text-white dark:text-[#062E6F]'
+              : 'bg-[#F6F8FC] dark:bg-[#282A2C] text-[#444746] dark:text-[#C4C7C5] hover:bg-[#EAF1FB]'
+          }">
+            <span class="w-2 h-2 rounded-full" style="background:${escapeHtml(acc.color)}"></span>
+            <span class="truncate max-w-[90px]">${escapeHtml(acc.label)}</span>
+          </button>`;
+        }),
+      ];
+      bar.innerHTML = chips.join('');
+    }
+
+    function renderHealthList() {
+      const el = document.getElementById('health-list');
+      const list = healthStatuses.length
+        ? healthStatuses
+        : settings.accounts.map((a) => ({ email: a.email, status: 'pending', count: 0 }));
+
+      el.innerHTML = list
+        .map((s) => {
+          const dotColor =
+            s.status === 'connected' ? 'bg-emerald-500' : s.status === 'error' ? 'bg-rose-500' : 'bg-amber-400';
+          const statusLabel = s.status === 'connected' ? `${s.count} msgs` : s.status === 'error' ? 'Error' : '...';
+          return `
+            <div class="flex items-center justify-between gap-1.5" title="${escapeHtml(s.error || 'Auto-fetch active')}">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-1.5 h-1.5 rounded-full ${dotColor} shrink-0"></span>
+                <span class="font-mono text-[10px] truncate">${escapeHtml(s.email)}</span>
+              </div>
+              <span class="text-[10px] font-medium shrink-0">${statusLabel}</span>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function setFilter(accountFilter, folder) {
+      activeAccountFilter = accountFilter;
+      const folderChanged = activeFolder !== folder;
+      activeFolder = folder;
+      selectedEmail = null;
+      checkedUids.clear();
+      document.getElementById('select-all-checkbox').checked = false;
+
+      const baseNav =
+        'w-full flex items-center justify-between px-4 py-2 rounded-full text-xs font-medium text-[#444746] dark:text-[#C4C7C5] hover:bg-[#EAF1FB] dark:hover:bg-[#282A2C] cursor-pointer';
+      const activeNav =
+        'w-full flex items-center justify-between px-4 py-2 rounded-full text-xs font-bold bg-[#C2E7FF] dark:bg-[#004A77] text-[#001D35] dark:text-[#C2E7FF] cursor-pointer';
+
+      ['nav-all', 'nav-starred', 'nav-sent', 'nav-trash'].forEach((id) => {
+        document.getElementById(id).className = baseNav;
+      });
+      if (folder === 'Sent') document.getElementById('nav-sent').className = activeNav;
+      else if (folder === 'Trash') document.getElementById('nav-trash').className = activeNav;
+      else if (accountFilter === 'STARRED') document.getElementById('nav-starred').className = activeNav;
+      else if (accountFilter === 'ALL') document.getElementById('nav-all').className = activeNav;
+
+      if (window.innerWidth < 1024) {
+        document.getElementById('left-sidebar').classList.add('-translate-x-full');
+        document.getElementById('mobile-backdrop').classList.add('hidden');
+      }
+
+      setLayoutMode(settings.layout);
+      renderSidebarAccounts();
+      renderFilterChips();
+      if (folderChanged) fetchAllEmails(false);
+      else renderEmailList();
+    }
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      document.getElementById('clear-search-btn').classList.toggle('hidden', !e.target.value);
+      renderEmailList();
+    });
+
+    function clearSearch() {
+      const inp = document.getElementById('search-input');
+      inp.value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderEmailList();
+    }
+
+    function getFilteredEmails() {
       const q = document.getElementById('search-input').value.trim().toLowerCase();
-      const unreadOnly = document.getElementById('unread-only-toggle').checked;
-
-      const filtered = emails.filter((m) => {
+      return emails.filter((m) => {
+        if (m.folder !== activeFolder) return false;
         if (activeAccountFilter === 'STARRED' && !m.starred) return false;
         if (activeAccountFilter.startsWith('acc_') && m.accountId !== activeAccountFilter) return false;
-        if (unreadOnly && !m.unread) return false;
         if (q) {
-          const hay = `${m.senderName} ${m.senderEmail} ${m.subject} ${m.snippet} ${m.receivingEmail}`.toLowerCase();
+          const hay = `${m.senderName} ${m.senderEmail} ${m.subject} ${m.snippet} ${m.receivingEmail} ${m.accountLabel}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
+    }
 
-      const titleMap = {
-        ALL: activeFolder === 'INBOX' ? 'All 4 Receiving Inboxes' : activeFolder,
-        STARRED: 'Starred Messages',
-      };
-      const activeAcc = settings.accounts.find((a) => a.id === activeAccountFilter);
-      document.getElementById('list-title').textContent = activeAcc
-        ? `${activeAcc.label} (${activeAcc.email})`
-        : titleMap[activeAccountFilter] || activeFolder;
+    function renderEmailList() {
+      const filtered = getFilteredEmails();
       document.getElementById('list-subtitle').textContent = `${filtered.length} message${filtered.length === 1 ? '' : 's'}`;
 
       const container = document.getElementById('email-list-container');
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-xs text-zinc-500">No messages found in this view.</div>`;
+        container.innerHTML = `<div class="p-12 text-center text-xs text-[#444746] dark:text-[#C4C7C5]">No messages in this view.</div>`;
         return;
       }
 
       container.innerHTML = filtered
         .map((m) => {
+          const key = `${m.accountId}:${m.uid}`;
+          const isChecked = checkedUids.has(key);
           const isSelected = selectedEmail && selectedEmail.uid === m.uid && selectedEmail.accountId === m.accountId;
-          const dateStr = new Date(m.date).toLocaleDateString([], { month: 'short', day: 'numeric' });
+          const d = new Date(m.date);
+          const isToday = d.toDateString() === new Date().toDateString();
+          const dateStr = isToday
+            ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+
+          const rowBg = isSelected
+            ? 'bg-[#C2E7FF]/45 dark:bg-[#004A77]/45'
+            : m.unread
+            ? 'bg-white dark:bg-[#1E1F20] hover:shadow-xs hover:bg-[#F2F6FC] dark:hover:bg-[#282A2C]'
+            : 'bg-[#F2F6FC]/65 dark:bg-[#161718] hover:bg-[#EAF1FB]/70 dark:hover:bg-[#282A2C]';
+
           return `
             <div onclick="selectEmail('${m.accountId}', '${escapeHtml(String(m.uid))}')"
-              class="p-3.5 cursor-pointer transition ${
-                isSelected ? 'bg-indigo-950/35 border-l-2 border-indigo-500' : 'hover:bg-zinc-900/60'
+              class="px-3 sm:px-4 py-2.5 flex items-center gap-2.5 sm:gap-3 cursor-pointer transition ${rowBg}">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); toggleRowCheck('${escapeHtml(key)}', this.checked)"
+                class="w-4 h-4 rounded border-[#C4C7C5] text-[#0B57D0] cursor-pointer shrink-0" />
+
+              <button type="button" onclick="event.stopPropagation(); toggleRowStar('${m.accountId}', '${escapeHtml(String(m.uid))}')"
+                class="text-base leading-none shrink-0 cursor-pointer ${m.starred ? 'text-amber-400' : 'text-[#C4C7C5] dark:text-[#5F6368] hover:text-amber-400'}">★</button>
+
+              <!-- Sender Name -->
+              <div class="w-32 sm:w-44 truncate text-xs sm:text-[13px] shrink-0 ${
+                m.unread ? 'font-bold text-[#1F1F1F] dark:text-white' : 'font-normal text-[#444746] dark:text-[#C4C7C5]'
               }">
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold font-mono truncate max-w-[220px]"
-                  style="background:${escapeHtml(m.accountColor)}22; color:${escapeHtml(m.accountColor)}; border:1px solid ${escapeHtml(m.accountColor)}44">
-                  To: ${escapeHtml(m.receivingEmail)}
-                </span>
-                <span class="text-[10px] text-zinc-500 shrink-0">${dateStr}</span>
+                ${escapeHtml(m.senderName)}
               </div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs truncate ${m.unread ? 'font-bold text-white' : 'font-medium text-zinc-300'}">
-                  ${m.unread ? '<span class="text-indigo-400">●</span> ' : ''}${escapeHtml(m.senderName)}
+
+              <!-- Receiving Inbox Badge + Subject & Snippet -->
+              <div class="flex-1 min-w-0 flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold font-mono shrink-0"
+                  style="background:${escapeHtml(m.accountColor)}1A; color:${escapeHtml(m.accountColor)}; border:1px solid ${escapeHtml(m.accountColor)}40">
+                  ${escapeHtml(m.receivingEmail.split('@')[0])}
                 </span>
-                ${m.starred ? '<span class="text-amber-400 text-xs">★</span>' : ''}
+
+                <div class="truncate text-xs sm:text-[13px]">
+                  <span class="${m.unread ? 'font-bold text-[#1F1F1F] dark:text-white' : 'font-normal text-[#1F1F1F] dark:text-[#E3E3E3]'}">
+                    ${escapeHtml(m.subject)}
+                  </span>
+                  <span class="text-[#444746] dark:text-[#8E918F]"> — ${escapeHtml(m.snippet)}</span>
+                </div>
               </div>
-              <div class="text-xs truncate mt-0.5 ${m.unread ? 'font-semibold text-zinc-100' : 'text-zinc-400'}">${escapeHtml(m.subject)}</div>
-              <div class="text-[11px] text-zinc-500 truncate mt-0.5">${escapeHtml(m.snippet)}</div>
+
+              ${(m.attachments || []).length ? '<span class="text-xs text-[#444746] dark:text-[#C4C7C5] shrink-0" title="Attachment">📎</span>' : ''}
+
+              <div class="text-[11px] shrink-0 ${
+                m.unread ? 'font-bold text-[#1F1F1F] dark:text-white' : 'text-[#444746] dark:text-[#C4C7C5]'
+              }">
+                ${dateStr}
+              </div>
             </div>
           `;
         })
         .join('');
+    }
+
+    function toggleRowCheck(key, checked) {
+      if (checked) checkedUids.add(key);
+      else checkedUids.delete(key);
+    }
+
+    function toggleSelectAll(checked) {
+      checkedUids.clear();
+      if (checked) {
+        getFilteredEmails().forEach((m) => checkedUids.add(`${m.accountId}:${m.uid}`));
+      }
+      renderEmailList();
+    }
+
+    async function toggleRowStar(accountId, uid) {
+      const msg = emails.find((m) => m.accountId === accountId && String(m.uid) === String(uid));
+      if (!msg) return;
+      msg.starred = !msg.starred;
+      document.getElementById('badge-starred').textContent = emails.filter((e) => e.starred).length;
+      renderEmailList();
+      if (!session.isDemo) await modifyMessageState(msg, { starred: msg.starred });
+    }
+
+    async function bulkMarkRead(read) {
+      if (!checkedUids.size) return showToast('Select at least one message first.', true);
+      for (const m of emails) {
+        if (checkedUids.has(`${m.accountId}:${m.uid}`)) {
+          m.unread = !read;
+          if (!session.isDemo) modifyMessageState(m, { unread: !read }).catch(() => {});
+        }
+      }
+      checkedUids.clear();
+      document.getElementById('select-all-checkbox').checked = false;
+      document.getElementById('badge-all-unread').textContent = emails.filter((e) => e.unread && e.folder === 'INBOX').length;
+      renderSidebarAccounts();
+      renderEmailList();
+      showToast('Updated read status');
+    }
+
+    async function bulkDeleteSelected() {
+      if (!checkedUids.size) return showToast('Select at least one message to delete.', true);
+      emails = emails.filter((m) => !checkedUids.has(`${m.accountId}:${m.uid}`));
+      checkedUids.clear();
+      document.getElementById('select-all-checkbox').checked = false;
+      renderSidebarAccounts();
+      renderEmailList();
+      showToast('Moved selected messages to Trash');
     }
 
     async function selectEmail(accountId, uid) {
@@ -1097,8 +1523,7 @@
       if (!msg) return;
       selectedEmail = msg;
 
-      // Mobile pane switch
-      if (window.innerWidth < 768) {
+      if (settings.layout === 'full' || window.innerWidth < 1024) {
         document.getElementById('list-pane').classList.add('hidden');
         document.getElementById('reader-pane').classList.remove('hidden');
         document.getElementById('reader-pane').classList.add('flex');
@@ -1110,29 +1535,26 @@
       content.classList.add('flex');
 
       const pill = document.getElementById('reader-account-pill');
-      pill.textContent = `To: ${msg.receivingEmail} (${msg.accountLabel})`;
-      pill.style.background = `${msg.accountColor}22`;
+      pill.textContent = `To: ${msg.receivingEmail}`;
+      pill.style.background = `${msg.accountColor}1A`;
       pill.style.color = msg.accountColor;
-      pill.style.border = `1px solid ${msg.accountColor}55`;
+      pill.style.border = `1px solid ${msg.accountColor}40`;
 
-      document.getElementById('reader-master-badge').textContent = msg.masterLoginEmail;
       document.getElementById('reader-subject').textContent = msg.subject;
+      document.getElementById('reader-master-badge').textContent = msg.masterLoginEmail;
       document.getElementById('reader-sender-name').textContent = msg.senderName;
       document.getElementById('reader-sender-email').textContent = `<${msg.senderEmail}>`;
+      document.getElementById('reader-sender-avatar').textContent = (msg.senderName || 'S').charAt(0).toUpperCase();
+      document.getElementById('reader-to-email').textContent = msg.receivingEmail;
       document.getElementById('reader-date').textContent = new Date(msg.date).toLocaleString();
       document.getElementById('reply-from-label').textContent = msg.receivingEmail;
-      document.getElementById('reader-star-btn').className = `p-2 rounded-xl bg-zinc-900 border border-zinc-800 cursor-pointer ${
-        msg.starred ? 'text-amber-400' : 'text-zinc-400'
+      document.getElementById('reader-star-btn').className = `p-1.5 rounded-full hover:bg-[#F2F6FC] dark:hover:bg-[#282A2C] text-lg leading-none cursor-pointer ${
+        msg.starred ? 'text-amber-400' : 'text-[#C4C7C5]'
       }`;
 
-      const attContainer = document.getElementById('reader-attachments');
-      attContainer.innerHTML = (msg.attachments || [])
+      document.getElementById('reader-attachments').innerHTML = (msg.attachments || [])
         .map(
-          (a) => `
-          <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-300">
-            📎 ${escapeHtml(a.filename)} (${Math.max(1, Math.round((a.size || 0) / 1024))} KB)
-          </span>
-        `
+          (a) => `<span class="px-3 py-1 rounded-full bg-[#F6F8FC] dark:bg-[#282A2C] border border-[#E0E3EB] dark:border-[#3C4043] text-xs">📎 ${escapeHtml(a.filename)} (${Math.max(1, Math.round((a.size || 0) / 1024))} KB)</span>`
         )
         .join('');
 
@@ -1150,18 +1572,27 @@
 
       if (msg.unread) {
         msg.unread = false;
+        document.getElementById('badge-all-unread').textContent = emails.filter((e) => e.unread && e.folder === 'INBOX').length;
         renderSidebarAccounts();
         renderEmailList();
-        modifyMessageState(msg, { unread: false }).catch(() => {});
+        if (!session.isDemo) modifyMessageState(msg, { unread: false }).catch(() => {});
       } else {
         renderEmailList();
       }
     }
 
-    function closeMobileReader() {
-      document.getElementById('reader-pane').classList.add('hidden');
-      document.getElementById('reader-pane').classList.remove('flex');
-      document.getElementById('list-pane').classList.remove('hidden');
+    function closeReader() {
+      selectedEmail = null;
+      if (settings.layout === 'full' || window.innerWidth < 1024) {
+        document.getElementById('reader-pane').classList.add('hidden');
+        document.getElementById('reader-pane').classList.remove('flex');
+        document.getElementById('list-pane').classList.remove('hidden');
+        document.getElementById('list-pane').classList.add('flex-1');
+      } else {
+        document.getElementById('reader-content').classList.add('hidden');
+        document.getElementById('reader-empty').classList.remove('hidden');
+      }
+      renderEmailList();
     }
 
     async function modifyMessageState(msg, changes) {
@@ -1176,13 +1607,10 @@
 
         await fetch(`https://gmail.googleapis.com/gmail/v1/users/${userSeg}/messages/${msg.uid}/modify`, {
           method: 'POST',
-          headers: {
-            Authorization: `Bearer ${session.token}`,
-            'Content-Type': 'application/json',
-          },
+          headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ addLabelIds, removeLabelIds }),
         });
-      } else {
+      } else if (session.engine === 'relay') {
         if (typeof changes.unread === 'boolean') {
           await relayApi(`/api/emails/${msg.accountId}/${msg.uid}/read`, {
             method: 'POST',
@@ -1200,79 +1628,83 @@
 
     async function toggleSelectedStar() {
       if (!selectedEmail) return;
-      selectedEmail.starred = !selectedEmail.starred;
-      document.getElementById('reader-star-btn').className = `p-2 rounded-xl bg-zinc-900 border border-zinc-800 cursor-pointer ${
-        selectedEmail.starred ? 'text-amber-400' : 'text-zinc-400'
+      await toggleRowStar(selectedEmail.accountId, selectedEmail.uid);
+      document.getElementById('reader-star-btn').className = `p-1.5 rounded-full hover:bg-[#F2F6FC] dark:hover:bg-[#282A2C] text-lg leading-none cursor-pointer ${
+        selectedEmail.starred ? 'text-amber-400' : 'text-[#C4C7C5]'
       }`;
-      renderEmailList();
-      await modifyMessageState(selectedEmail, { starred: selectedEmail.starred });
     }
 
     async function toggleSelectedUnread() {
       if (!selectedEmail) return;
       selectedEmail.unread = true;
+      document.getElementById('badge-all-unread').textContent = emails.filter((e) => e.unread && e.folder === 'INBOX').length;
       renderSidebarAccounts();
-      renderEmailList();
-      await modifyMessageState(selectedEmail, { unread: true });
+      if (!session.isDemo) await modifyMessageState(selectedEmail, { unread: true });
+      closeReader();
       showToast('Marked as unread');
     }
 
     async function deleteSelectedEmail() {
       if (!selectedEmail) return;
       const target = selectedEmail;
-      emails = emails.filter((m) => !(m.accountId === target.accountId && String(m.uid) === String(target.uid)));
-      selectedEmail = null;
-      document.getElementById('reader-content').classList.add('hidden');
-      document.getElementById('reader-empty').classList.remove('hidden');
+      target.folder = 'Trash';
+      closeReader();
+      renderSidebarAccounts();
       renderEmailList();
-
-      try {
+      if (!session.isDemo) {
         if (session.engine === 'gmail') {
-          const userSeg = target.gmailUserSegment || 'me';
-          await fetch(`https://gmail.googleapis.com/gmail/v1/users/${userSeg}/messages/${target.uid}/trash`, {
+          await fetch(`https://gmail.googleapis.com/gmail/v1/users/${target.gmailUserSegment || 'me'}/messages/${target.uid}/trash`, {
             method: 'POST',
             headers: { Authorization: `Bearer ${session.token}` },
           });
         } else {
-          await relayApi(`/api/emails/${target.accountId}/${target.uid}?folder=${encodeURIComponent(target.folder)}`, {
-            method: 'DELETE',
-          });
+          await relayApi(`/api/emails/${target.accountId}/${target.uid}?folder=INBOX`, { method: 'DELETE' });
         }
-        showToast('Moved to Trash');
-      } catch (err) {
-        showToast(err.message, true);
       }
+      showToast('Moved to Trash');
     }
 
     async function sendEmailDispatch({ fromAccountId, to, subject, text }) {
       const acc = settings.accounts.find((a) => a.id === fromAccountId) || settings.accounts[0];
+      if (session.isDemo) {
+        emails.unshift({
+          uid: `sent_${Date.now()}`,
+          accountId: acc.id,
+          accountLabel: acc.label,
+          accountColor: acc.color,
+          receivingEmail: acc.email,
+          masterLoginEmail: settings.masterEmail,
+          folder: 'Sent',
+          senderName: `Me (${acc.label})`,
+          senderEmail: acc.email,
+          subject,
+          snippet: text.slice(0, 120),
+          textBody: text,
+          htmlBody: null,
+          date: new Date().toISOString(),
+          unread: false,
+          starred: false,
+          attachments: [],
+        });
+        return acc.email;
+      }
+
       if (session.engine === 'gmail') {
-        const userSeg = acc.accessMode !== 'forward_filter' ? encodeURIComponent(acc.email) : 'me';
-        const rawLines = [
-          `From: "${acc.label}" <${acc.email}>`,
-          `To: ${to}`,
-          `Subject: ${subject}`,
-          'Content-Type: text/plain; charset="UTF-8"',
-          '',
-          text,
-        ];
-        const rawStr = rawLines.join('\r\n');
-        const utf8Bytes = new TextEncoder().encode(rawStr);
+        const userSeg = acc.accessMode === 'delegate' ? encodeURIComponent(acc.email) : 'me';
+        const rawStr = [`From: "${acc.label}" <${acc.email}>`, `To: ${to}`, `Subject: ${subject}`, 'Content-Type: text/plain; charset="UTF-8"', '', text].join('\r\n');
+        const bytes = new TextEncoder().encode(rawStr);
         let bin = '';
-        for (let i = 0; i < utf8Bytes.length; i++) bin += String.fromCharCode(utf8Bytes[i]);
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
         const encoded = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
         const res = await fetch(`https://gmail.googleapis.com/gmail/v1/users/${userSeg}/messages/send`, {
           method: 'POST',
-          headers: {
-            Authorization: `Bearer ${session.token}`,
-            'Content-Type': 'application/json',
-          },
+          headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ raw: encoded }),
         });
         if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error?.message || 'Gmail Send-As failed');
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error?.message || 'Gmail Send failed');
         }
         return acc.email;
       } else {
@@ -1289,9 +1721,8 @@
       const box = document.getElementById('quick-reply-text');
       const text = box.value.trim();
       if (!text) return;
-
       try {
-        showToast(`Sending reply from ${selectedEmail.receivingEmail}...`);
+        showToast(`Sending from ${selectedEmail.receivingEmail}...`);
         const sentFrom = await sendEmailDispatch({
           fromAccountId: selectedEmail.accountId,
           to: selectedEmail.senderEmail,
@@ -1299,43 +1730,43 @@
           text,
         });
         box.value = '';
-        showToast(`Reply sent from ${sentFrom}!`);
+        showToast(`Sent from ${sentFrom}`);
       } catch (err) {
         showToast(err.message, true);
       }
     }
 
     // =========================================================================
-    // MODALS: CONFIGURE 5 EMAILS, COMPOSE, & RELAY CODE VIEWER
+    // MODALS: CONFIGURE 5 EMAILS, COMPOSE, RELAY SCRIPT
     // =========================================================================
     function openSettingsModal() {
       document.getElementById('cfg-master-email').value = settings.masterEmail || '';
       document.getElementById('cfg-google-clientid').value = settings.googleClientId || '';
       document.getElementById('cfg-relay-url').value = settings.relayUrl || '';
+      document.getElementById('cfg-autofetch-ms').value = String(settings.autoFetchMs);
 
-      const container = document.getElementById('cfg-accounts-container');
-      container.innerHTML = settings.accounts
+      document.getElementById('cfg-accounts-container').innerHTML = settings.accounts
         .map(
           (acc, i) => `
-          <div class="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
+          <div class="p-4 rounded-2xl bg-[#F6F8FC] dark:bg-[#131314] border border-[#E0E3EB] dark:border-[#333537] space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <input type="color" id="cfg-color-${i}" value="${escapeHtml(acc.color)}" class="w-5 h-5 rounded bg-transparent border-0 cursor-pointer" />
-                <span class="text-xs font-bold text-white">Receiving Email #${i + 1}</span>
+                <span class="text-xs font-bold">Receiving Email #${i + 1}</span>
               </div>
-              <select id="cfg-accessmode-${i}" class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-[11px] text-zinc-200">
-                <option value="delegate" ${acc.accessMode !== 'forward_filter' ? 'selected' : ''}>Access: Delegated Mailbox (/users/{email})</option>
-                <option value="forward_filter" ${acc.accessMode === 'forward_filter' ? 'selected' : ''}>Access: Auto-Forwarded to Master (Filter To/Delivered-To)</option>
+              <select id="cfg-accessmode-${i}" class="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1E1F20] border border-[#C4C7C5] dark:border-[#444746] text-[11px]">
+                <option value="forward_filter" ${acc.accessMode !== 'delegate' ? 'selected' : ''}>Standard Gmail (Forwarded to Master / Filter To)</option>
+                <option value="delegate" ${acc.accessMode === 'delegate' ? 'selected' : ''}>Google Workspace Delegate (/users/{email})</option>
               </select>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-[10px] text-zinc-500 mb-1">Inbox Label</label>
-                <input id="cfg-label-${i}" value="${escapeHtml(acc.label)}" class="w-full px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-white" />
+                <label class="block text-[10px] text-[#444746] dark:text-[#C4C7C5] mb-1">Inbox Label</label>
+                <input id="cfg-label-${i}" value="${escapeHtml(acc.label)}" class="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#1E1F20] border border-[#C4C7C5] dark:border-[#444746] text-xs" />
               </div>
               <div>
-                <label class="block text-[10px] text-zinc-500 mb-1">Receiving Email Address</label>
-                <input id="cfg-email-${i}" type="email" value="${escapeHtml(acc.email)}" class="w-full px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-white" />
+                <label class="block text-[10px] text-[#444746] dark:text-[#C4C7C5] mb-1">Receiving Email Address</label>
+                <input id="cfg-email-${i}" type="email" value="${escapeHtml(acc.email)}" class="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#1E1F20] border border-[#C4C7C5] dark:border-[#444746] text-xs font-mono" />
               </div>
             </div>
           </div>
@@ -1354,38 +1785,42 @@
       settings.masterEmail = document.getElementById('cfg-master-email').value.trim();
       settings.googleClientId = document.getElementById('cfg-google-clientid').value.trim();
       settings.relayUrl = document.getElementById('cfg-relay-url').value.trim().replace(/\/+$/, '');
+      settings.autoFetchMs = Number(document.getElementById('cfg-autofetch-ms').value);
 
       settings.accounts = [0, 1, 2, 3].map((i) => ({
         id: `acc_${i + 1}`,
         label: document.getElementById(`cfg-label-${i}`).value.trim() || `Inbox ${i + 1}`,
-        email: document.getElementById(`cfg-email-${i}`).value.trim() || `inbox${i + 1}@example.com`,
+        email: document.getElementById(`cfg-email-${i}`).value.trim() || `inbox${i + 1}@gmail.com`,
         color: document.getElementById(`cfg-color-${i}`).value,
         accessMode: document.getElementById(`cfg-accessmode-${i}`).value,
       }));
 
       persistSettings();
       closeSettingsModal();
-      syncLoginScreenInputs();
+      syncLoginScreen();
 
       if (session.authenticated) {
         document.getElementById('header-master-email').textContent = settings.masterEmail;
         renderSidebarAccounts();
-        fetchAllEmails();
+        renderFilterChips();
+        startAutoFetchPolling();
+        fetchAllEmails(false);
       }
-      showToast('All 5 email addresses saved to browser localStorage!');
+      showToast('Saved all 5 emails & auto-fetch settings!');
     }
 
     function resetDefaultConfig() {
-      settings = defaultSettings();
+      const keepTheme = settings.theme;
+      settings = getDefaultSettings();
+      settings.theme = keepTheme;
       persistSettings();
       openSettingsModal();
-      syncLoginScreenInputs();
-      showToast('Reset to clean placeholder defaults.');
+      syncLoginScreen();
+      showToast('Reset to placeholder defaults.');
     }
 
     function openComposeModal() {
-      const sel = document.getElementById('compose-from');
-      sel.innerHTML = settings.accounts
+      document.getElementById('compose-from').innerHTML = settings.accounts
         .map((a) => `<option value="${a.id}">${escapeHtml(a.label)} &lt;${escapeHtml(a.email)}&gt;</option>`)
         .join('');
       document.getElementById('compose-modal').classList.remove('hidden');
@@ -1400,11 +1835,7 @@
       const to = document.getElementById('compose-to').value.trim();
       const subject = document.getElementById('compose-subject').value.trim();
       const text = document.getElementById('compose-body').value;
-
-      if (!to || !subject) {
-        showToast('Recipient and Subject are required.', true);
-        return;
-      }
+      if (!to || !subject) return showToast('Recipient and Subject are required.', true);
 
       try {
         showToast('Sending email...');
@@ -1413,7 +1844,7 @@
         document.getElementById('compose-to').value = '';
         document.getElementById('compose-subject').value = '';
         document.getElementById('compose-body').value = '';
-        showToast(`Email sent from ${sentFrom}!`);
+        showToast(`Sent from ${sentFrom}`);
       } catch (err) {
         showToast(err.message, true);
       }
@@ -1421,8 +1852,8 @@
 
     function openRelayCodeModal() {
       const [a1, a2, a3, a4] = settings.accounts;
-      const code = `// Companion Node.js IMAP/SMTP Relay for GitHub Pages Frontend
-// Install: npm init -y && npm install express cors imapflow mailparser nodemailer
+      document.getElementById('relay-server-snippet').textContent = `// Node.js IMAP/SMTP Relay for 4 Gmail App-Password Accounts
+// Run: npm init -y && npm install express cors imapflow mailparser nodemailer
 const express = require('express');
 const cors = require('cors');
 const { ImapFlow } = require('imapflow');
@@ -1430,28 +1861,28 @@ const { simpleParser } = require('mailparser');
 const nodemailer = require('nodemailer');
 
 const app = express();
-app.use(cors()); // Allows your GitHub Pages URL to call this relay
+app.use(cors());
 app.use(express.json());
 
-const MASTER_EMAIL = process.env.MASTER_EMAIL || '${settings.masterEmail || 'master@yourdomain.com'}';
+const MASTER_EMAIL = process.env.MASTER_EMAIL || '${settings.masterEmail || 'master@gmail.com'}';
 const MASTER_PASSWORD = process.env.MASTER_PASSWORD || 'change-me-in-env';
 const ACCOUNTS = [
-  { id: 'acc_1', label: '${a1.label}', email: '${a1.email}', imapHost: 'imap.gmail.com', pass: process.env.PASS_1 },
-  { id: 'acc_2', label: '${a2.label}', email: '${a2.email}', imapHost: 'imap.gmail.com', pass: process.env.PASS_2 },
-  { id: 'acc_3', label: '${a3.label}', email: '${a3.email}', imapHost: 'imap.gmail.com', pass: process.env.PASS_3 },
-  { id: 'acc_4', label: '${a4.label}', email: '${a4.email}', imapHost: 'imap.gmail.com', pass: process.env.PASS_4 }
+  { id: 'acc_1', label: '${a1.label}', email: '${a1.email}', pass: process.env.APP_PASS_1 },
+  { id: 'acc_2', label: '${a2.label}', email: '${a2.email}', pass: process.env.APP_PASS_2 },
+  { id: 'acc_3', label: '${a3.label}', email: '${a3.email}', pass: process.env.APP_PASS_3 },
+  { id: 'acc_4', label: '${a4.label}', email: '${a4.email}', pass: process.env.APP_PASS_4 }
 ];
 
 app.post('/api/login', (req, res) => {
   if (req.body.email === MASTER_EMAIL && req.body.password === MASTER_PASSWORD) {
     return res.json({ token: 'master-session-token', masterEmail: MASTER_EMAIL, accounts: ACCOUNTS });
   }
-  res.status(401).json({ error: 'Invalid Master Login credentials' });
+  res.status(401).json({ error: 'Invalid Master credentials' });
 });
 
 app.get('/api/emails', async (req, res) => {
   const results = await Promise.all(ACCOUNTS.map(async (acc) => {
-    const client = new ImapFlow({ host: acc.imapHost, port: 993, secure: true, auth: { user: acc.email, pass: acc.pass }, logger: false });
+    const client = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: { user: acc.email, pass: acc.pass }, logger: false });
     await client.connect();
     const lock = await client.getMailboxLock('INBOX');
     const messages = [];
@@ -1461,17 +1892,15 @@ app.get('/api/emails', async (req, res) => {
         for await (const msg of client.fetch(\`\${Math.max(1, total - 14)}:\${total}\`, { uid: true, flags: true, source: true })) {
           const parsed = await simpleParser(msg.source);
           messages.push({
-            uid: msg.uid, accountId: acc.id, accountLabel: acc.label, accountColor: '#6366f1',
+            uid: msg.uid, accountId: acc.id, accountLabel: acc.label, accountColor: '#0B57D0',
             receivingEmail: acc.email, masterLoginEmail: MASTER_EMAIL, folder: 'INBOX',
             senderName: parsed.from?.value?.[0]?.name || 'Sender',
             senderEmail: parsed.from?.value?.[0]?.address || '',
             subject: parsed.subject || '(No Subject)',
             snippet: (parsed.text || '').slice(0, 140),
-            textBody: parsed.text || '',
-            htmlBody: parsed.html || null,
+            textBody: parsed.text || '', htmlBody: parsed.html || null,
             date: (parsed.date || new Date()).toISOString(),
-            unread: !msg.flags.has('\\\\Seen'),
-            starred: msg.flags.has('\\\\Flagged')
+            unread: !msg.flags.has('\\\\Seen'), starred: msg.flags.has('\\\\Flagged')
           });
         }
       }
@@ -1482,9 +1911,7 @@ app.get('/api/emails', async (req, res) => {
   res.json({ statuses: results, emails: results.flatMap(r => r.messages) });
 });
 
-app.listen(process.env.PORT || 3000, () => console.log('IMAP Relay listening on port 3000'));`;
-
-      document.getElementById('relay-server-snippet').textContent = code;
+app.listen(process.env.PORT || 3000, () => console.log('Gmail IMAP Relay active'));`;
       document.getElementById('relay-code-modal').classList.remove('hidden');
     }
 
@@ -1493,23 +1920,23 @@ app.listen(process.env.PORT || 3000, () => console.log('IMAP Relay listening on 
     }
 
     function copyRelayCode() {
-      const text = document.getElementById('relay-server-snippet').textContent;
       const ta = document.createElement('textarea');
-      ta.value = text;
+      ta.value = document.getElementById('relay-server-snippet').textContent;
       document.body.appendChild(ta);
       ta.select();
       try {
         document.execCommand('copy');
-        showToast('Companion server.js copied to clipboard!');
+        showToast('Copied server.js to clipboard!');
       } catch (e) {
-        showToast('Copy failed — please select text manually.', true);
+        showToast('Copy failed — select text manually.', true);
       }
       document.body.removeChild(ta);
     }
 
-    // Initialize Login UI on load
+    // Boot
     window.addEventListener('DOMContentLoaded', () => {
-      syncLoginScreenInputs();
+      applyTheme(settings.theme || 'light');
+      syncLoginScreen();
     });
   </script>
 </body>
