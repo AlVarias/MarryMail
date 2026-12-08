@@ -1,0 +1,2472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexusMail Hub — 1 Master Login • 4 Receiving Inboxes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom scrollbar for sleek email panes */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @keyframes slideInRight {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+    .toast-enter {
+      animation: slideInRight 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden">
+  <!-- App Root Container -->
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    /**
+     * NexusMail Hub — Unified Multi-Inbox Email Client
+     * Architecture:
+     * - 1 Master Login Email authenticates the session and delegates access to 4 distinct Receiving Email accounts.
+     * - Full persistence via localStorage with safe fallback and one-click demo data reset.
+     * - Zero alert()/confirm() usage; uses sleek modal dialogs and toast notifications.
+     */
+
+    const STORAGE_KEY_CONFIG = 'nexusmail_5email_config_v1';
+    const STORAGE_KEY_MESSAGES = 'nexusmail_messages_v1';
+    const STORAGE_KEY_SESSION = 'nexusmail_session_v1';
+
+    // Available color themes for the 4 receiving accounts
+    const BADGE_COLORS = {
+      indigo: {
+        name: 'Indigo',
+        dot: 'bg-indigo-500',
+        pillBg: 'bg-indigo-50',
+        pillText: 'text-indigo-700',
+        pillBorder: 'border-indigo-200',
+        ring: 'ring-indigo-500',
+      },
+      emerald: {
+        name: 'Emerald',
+        dot: 'bg-emerald-500',
+        pillBg: 'bg-emerald-50',
+        pillText: 'text-emerald-700',
+        pillBorder: 'border-emerald-200',
+        ring: 'ring-emerald-500',
+      },
+      amber: {
+        name: 'Amber',
+        dot: 'bg-amber-500',
+        pillBg: 'bg-amber-50',
+        pillText: 'text-amber-700',
+        pillBorder: 'border-amber-200',
+        ring: 'ring-amber-500',
+      },
+      rose: {
+        name: 'Rose',
+        dot: 'bg-rose-500',
+        pillBg: 'bg-rose-50',
+        pillText: 'text-rose-700',
+        pillBorder: 'border-rose-200',
+        ring: 'ring-rose-500',
+      },
+      violet: {
+        name: 'Violet',
+        dot: 'bg-violet-500',
+        pillBg: 'bg-violet-50',
+        pillText: 'text-violet-700',
+        pillBorder: 'border-violet-200',
+        ring: 'ring-violet-500',
+      },
+      sky: {
+        name: 'Sky',
+        dot: 'bg-sky-500',
+        pillBg: 'bg-sky-50',
+        pillText: 'text-sky-700',
+        pillBorder: 'border-sky-200',
+        ring: 'ring-sky-500',
+      },
+    };
+
+    const CONNECTION_METHODS = [
+      'OAuth Delegation',
+      'IMAP Bridge',
+      'Auto-Forwarding',
+      'Catch-All Alias',
+    ];
+
+    // Default 5-Email Architecture Configuration
+    function getDefaultConfig() {
+      return {
+        masterEmail: 'master.controller@nexus-hub.io',
+        masterName: 'Alex Mercer (Master Admin)',
+        receivingAccounts: [
+          {
+            id: 'acc_1',
+            email: 'primary.desk@gmail.com',
+            label: 'Primary Inbox',
+            color: 'indigo',
+            method: 'OAuth Delegation',
+            status: 'Active',
+          },
+          {
+            id: 'acc_2',
+            email: 'billing.vault@outlook.com',
+            label: 'Billing & Receipts',
+            color: 'emerald',
+            method: 'IMAP Bridge',
+            status: 'Active',
+          },
+          {
+            id: 'acc_3',
+            email: 'support.orders@customdomain.org',
+            label: 'Support & Orders',
+            color: 'amber',
+            method: 'Auto-Forwarding',
+            status: 'Active',
+          },
+          {
+            id: 'acc_4',
+            email: 'private.alerts@proton-bridge.net',
+            label: 'Private Alerts',
+            color: 'rose',
+            method: 'Catch-All Alias',
+            status: 'Active',
+          },
+        ],
+      };
+    }
+
+    // Generate realistic initial emails mapped to the 4 receiving accounts
+    function getDefaultMessages(config) {
+      const [acc1, acc2, acc3, acc4] = config.receivingAccounts;
+      const now = Date.now();
+      const mins = (m) => new Date(now - m * 60 * 1000).toISOString();
+
+      return [
+        {
+          id: 'msg_101',
+          accountId: acc1.id,
+          folder: 'inbox',
+          fromName: 'Sarah Jenkins',
+          fromEmail: 's.jenkins@northstar-design.co',
+          subject: 'Q1 Architecture Review & Unified Inbox Rollout',
+          body: `Hi there,\n\nThanks for setting up the delegated inbox routing. Having all four receiving streams accessible from a single master login is already saving our operations team hours every morning.\n\nCould you confirm that any replies sent from ${acc1.email} carry the proper DKIM signature?\n\nBest regards,\nSarah Jenkins\nDirector of Product Operations`,
+          timestamp: mins(14),
+          unread: true,
+          starred: true,
+        },
+        {
+          id: 'msg_102',
+          accountId: acc2.id,
+          folder: 'inbox',
+          fromName: 'Stripe Billing',
+          fromEmail: 'receipts+acct_992@stripe.com',
+          subject: 'Receipt for Cloud Infrastructure #INV-2026-8841 ($148.00)',
+          body: `Payment Confirmation\n\nAmount Paid: $148.00 USD\nDate: December 8, 2026\nBilled Account: ${acc2.email}\nInvoice Number: INV-2026-8841\n\nThank you for your business. A PDF copy of this receipt has been archived automatically under your Billing & Receipts delegation rule.`,
+          timestamp: mins(48),
+          unread: true,
+          starred: false,
+        },
+        {
+          id: 'msg_103',
+          accountId: acc4.id,
+          folder: 'inbox',
+          fromName: 'ZeroTrust Security Monitor',
+          fromEmail: 'alerts@zerotrust-guard.io',
+          subject: '[Security Notice] New OAuth Delegation Token Verified',
+          body: `Security Audit Log\n\nMaster Identity: ${config.masterEmail}\nDelegated Target: ${acc4.email}\nScope: Mail.ReadWrite, Mail.Send\nStatus: Verified & Encrypted (TLS 1.3)\n\nNo further action is required if you authorized this session from your primary workstation.`,
+          timestamp: mins(115),
+          unread: true,
+          starred: true,
+        },
+        {
+          id: 'msg_104',
+          accountId: acc3.id,
+          folder: 'inbox',
+          fromName: 'Marcus Vance',
+          fromEmail: 'mvance@client-logistics.com',
+          subject: 'Order #44910 — Expedited Shipping Confirmation Needed',
+          body: `Hello Support Team,\n\nWe placed Order #44910 earlier today and wanted to verify the delivery window for our Auckland warehouse. Please reply directly to this thread so our dispatch portal logs the update.\n\nCheers,\nMarcus Vance`,
+          timestamp: mins(240),
+          unread: false,
+          starred: false,
+        },
+        {
+          id: 'msg_105',
+          accountId: acc1.id,
+          folder: 'inbox',
+          fromName: 'David Chen',
+          fromEmail: 'david.chen@venturelabs.io',
+          subject: 'Board Deck Final Notes before Thursday',
+          body: `Hey,\n\nI added two slides covering our multi-domain consolidation metrics. Let me know once you've reviewed pages 12 through 15.\n\nTalk soon,\nDavid`,
+          timestamp: mins(520),
+          unread: false,
+          starred: true,
+        },
+        {
+          id: 'msg_106',
+          accountId: acc2.id,
+          folder: 'inbox',
+          fromName: 'AWS Cloud Billing',
+          fromEmail: 'no-reply-aws@amazon.com',
+          subject: 'AWS Monthly Statement Available — Account 4910-2291-8831',
+          body: `Hello,\n\nYour monthly AWS billing statement for December is now ready for review. All automated cost-allocation tags matched your budget thresholds.\n\nWarm regards,\nAmazon Web Services`,
+          timestamp: mins(1380),
+          unread: false,
+          starred: false,
+        },
+        {
+          id: 'msg_107',
+          accountId: acc3.id,
+          folder: 'inbox',
+          fromName: 'FedEx Priority Dispatch',
+          fromEmail: 'tracking@fedex-notify.com',
+          subject: 'Shipment Delivered: Waybill 7749-1029-4412',
+          body: `Your package has been delivered and signed for at the front reception desk.\n\nRecipient Address: ${acc3.email}\nDelivery Status: Completed`,
+          timestamp: mins(2800),
+          unread: false,
+          starred: false,
+        },
+        {
+          id: 'msg_108',
+          accountId: acc1.id,
+          folder: 'sent',
+          fromName: 'Me (via Master Session)',
+          fromEmail: acc1.email,
+          toEmail: 's.jenkins@northstar-design.co',
+          subject: 'Re: Q1 Architecture Review & Unified Inbox Rollout',
+          body: `Hi Sarah,\n\nConfirming that DKIM, SPF, and DMARC are all passing across all 4 delegated receiving addresses. We are good to go for Monday's launch.\n\nBest,\nAlex`,
+          timestamp: mins(10),
+          unread: false,
+          starred: false,
+        },
+      ];
+    }
+
+    // Application State
+    const state = {
+      isAuthenticated: false,
+      config: null,
+      messages: [],
+      // Navigation: 'unified' | 'acc_1' | 'acc_2' | 'acc_3' | 'acc_4' | 'starred' | 'sent' | 'trash'
+      activeView: 'unified',
+      // Middle pane filter: 'all' | 'unread' | 'starred'
+      quickFilter: 'all',
+      searchQuery: '',
+      selectedMessageId: null,
+      selectedIds: new Set(),
+      // Modals & Drawers
+      mobileMenuOpen: false,
+      showManageModal: false,
+      showComposeModal: false,
+      showSimulateModal: false,
+      showServerGuideModal: false,
+      showResetConfirmModal: false,
+      // Login screen customization toggle
+      loginCustomizeOpen: false,
+      // Compose form state
+      composeData: {
+        fromAccountId: 'acc_1',
+        toEmail: '',
+        subject: '',
+        body: '',
+      },
+      // Simulate form state
+      simulateData: {
+        targetAccountId: 'acc_1',
+        fromName: 'Elena Rostova',
+        fromEmail: 'elena@global-partners.io',
+        subject: 'Urgent Contract Countersignature Required',
+        body: 'Hi there,\n\nPlease find the updated vendor agreement ready for countersignature. Let me know once approved.\n\nBest,\nElena Rostova',
+      },
+    };
+
+    // Load persisted state safely
+    function loadState() {
+      try {
+        const savedConfig = localStorage.getItem(STORAGE_KEY_CONFIG);
+        state.config = savedConfig ? JSON.parse(savedConfig) : getDefaultConfig();
+
+        const savedMessages = localStorage.getItem(STORAGE_KEY_MESSAGES);
+        state.messages = savedMessages ? JSON.parse(savedMessages) : getDefaultMessages(state.config);
+
+        const savedSession = localStorage.getItem(STORAGE_KEY_SESSION);
+        if (savedSession === 'authenticated') {
+          state.isAuthenticated = true;
+        }
+      } catch (err) {
+        console.error('Failed to load localStorage state:', err);
+        state.config = getDefaultConfig();
+        state.messages = getDefaultMessages(state.config);
+      }
+
+      // Select first message on desktop if available
+      const visible = getFilteredMessages();
+      if (visible.length > 0 && window.innerWidth >= 1024) {
+        state.selectedMessageId = visible[0].id;
+      }
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(state.config));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function saveMessages() {
+      try {
+        localStorage.setItem(STORAGE_KEY_MESSAGES, JSON.stringify(state.messages));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function saveSession(auth) {
+      state.isAuthenticated = auth;
+      try {
+        if (auth) {
+          localStorage.setItem(STORAGE_KEY_SESSION, 'authenticated');
+        } else {
+          localStorage.removeItem(STORAGE_KEY_SESSION);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // Toast notification helper
+    function showToast(title, description = '', type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const colors = {
+        info: 'border-indigo-500 bg-white text-slate-900',
+        success: 'border-emerald-500 bg-white text-slate-900',
+        warning: 'border-amber-500 bg-white text-slate-900',
+      };
+
+      const iconSvg =
+        type === 'success'
+          ? `<svg class="w-5 h-5 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
+          : `<svg class="w-5 h-5 text-indigo-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>`;
+
+      const toast = document.createElement('div');
+      toast.className = `toast-enter pointer-events-auto border-l-4 ${colors[type] || colors.info} shadow-lg rounded-lg p-3.5 flex items-start gap-3 border border-slate-200`;
+      toast.innerHTML = `
+        ${iconSvg}
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(title)}</p>
+          ${description ? `<p class="text-xs text-slate-500 mt-0.5 line-clamp-2">${escapeHtml(description)}</p>` : ''}
+        </div>
+      `;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(20px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 3800);
+    }
+
+    // Security helper to prevent XSS when rendering user-entered email fields
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Format relative or short timestamps
+    function formatTimestamp(isoString) {
+      const date = new Date(isoString);
+      const now = new Date();
+      const diffMs = now - date;
+      const diffMins = Math.floor(diffMs / 60000);
+      if (diffMins < 1) return 'Just now';
+      if (diffMins < 60) return `${diffMins}m ago`;
+      const diffHours = Math.floor(diffMins / 60);
+      if (diffHours < 24) return `${diffHours}h ago`;
+      return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+
+    function formatFullDate(isoString) {
+      const date = new Date(isoString);
+      return date.toLocaleString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    // Lookup receiving account metadata by ID
+    function getAccountById(accId) {
+      return (
+        state.config.receivingAccounts.find((a) => a.id === accId) ||
+        state.config.receivingAccounts[0]
+      );
+    }
+
+    // Compute unread counts per view
+    function getUnreadCounts() {
+      const counts = {
+        unified: 0,
+        acc_1: 0,
+        acc_2: 0,
+        acc_3: 0,
+        acc_4: 0,
+      };
+      for (const msg of state.messages) {
+        if (msg.folder === 'inbox' && msg.unread) {
+          counts.unified++;
+          if (counts[msg.accountId] !== undefined) {
+            counts[msg.accountId]++;
+          }
+        }
+      }
+      return counts;
+    }
+
+    // Filter messages for the current view, quickFilter, and searchQuery
+    function getFilteredMessages() {
+      const q = state.searchQuery.trim().toLowerCase();
+
+      return state.messages
+        .filter((msg) => {
+          // Folder / Account routing
+          if (state.activeView === 'unified') {
+            if (msg.folder !== 'inbox') return false;
+          } else if (state.activeView === 'starred') {
+            if (!msg.starred || msg.folder === 'trash') return false;
+          } else if (state.activeView === 'sent') {
+            if (msg.folder !== 'sent') return false;
+          } else if (state.activeView === 'trash') {
+            if (msg.folder !== 'trash') return false;
+          } else {
+            // Specific receiving account ID
+            if (msg.folder !== 'inbox' || msg.accountId !== state.activeView) {
+              return false;
+            }
+          }
+
+          // Quick filter pills
+          if (state.quickFilter === 'unread' && !msg.unread) return false;
+          if (state.quickFilter === 'starred' && !msg.starred) return false;
+
+          // Search query across sender, subject, body, and receiving account email/label
+          if (q) {
+            const acc = getAccountById(msg.accountId);
+            const haystack = [
+              msg.fromName,
+              msg.fromEmail,
+              msg.toEmail || '',
+              msg.subject,
+              msg.body,
+              acc.email,
+              acc.label,
+            ]
+              .join(' ')
+              .toLowerCase();
+            if (!haystack.includes(q)) return false;
+          }
+
+          return true;
+        })
+        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    }
+
+    // =========================================================================
+    // VIEW 1: MASTER LOGIN & SESSION AUTHENTICATION SCREEN
+    // =========================================================================
+    function renderLoginScreen() {
+      const cfg = state.config;
+      return `
+        <div class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8">
+          <div class="max-w-4xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            
+            <!-- Left Architecture Diagram Column -->
+            <div class="lg:col-span-6 text-white space-y-6">
+              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-medium">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                Single-Sign-On Multi-Inbox Architecture
+              </div>
+
+              <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
+                1 Master Login.<br/>
+                <span class="text-indigo-400">4 Distinct Receiving Inboxes.</span>
+              </h1>
+
+              <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                Authenticate once with your Master Control Email to unlock delegated read, route, and send-as permissions across all four separate receiving addresses—zero password switching required.
+              </p>
+
+              <!-- Visual Topology Diagram Card -->
+              <div class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-5 shadow-2xl backdrop-blur">
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center justify-between">
+                  <span>Delegated Auth Topology (5 Distinct Emails)</span>
+                  <span class="text-emerald-400 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    SSO Ready
+                  </span>
+                </div>
+
+                <!-- Master Node -->
+                <div class="bg-indigo-600/20 border border-indigo-500/40 rounded-xl p-3 flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold shrink-0">
+                    M
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-indigo-300">Master Login Identity</div>
+                    <div class="text-sm font-medium text-white truncate">${escapeHtml(cfg.masterEmail)}</div>
+                  </div>
+                </div>
+
+                <!-- Connector Lines -->
+                <div class="flex justify-center my-2">
+                  <div class="flex flex-col items-center">
+                    <div class="w-0.5 h-3 bg-indigo-500/60"></div>
+                    <div class="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[10px] text-slate-300 font-medium">
+                      Unlocks 4 Delegated Tokens
+                    </div>
+                    <div class="w-0.5 h-3 bg-indigo-500/60"></div>
+                  </div>
+                </div>
+
+                <!-- 4 Receiving Nodes -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${cfg.receivingAccounts
+                    .map((acc, idx) => {
+                      const theme = BADGE_COLORS[acc.color] || BADGE_COLORS.indigo;
+                      return `
+                        <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-2.5 flex items-center gap-2.5">
+                          <span class="w-2.5 h-2.5 rounded-full ${theme.dot} shrink-0"></span>
+                          <div class="min-w-0 flex-1">
+                            <div class="text-[11px] font-medium text-slate-400 truncate">Inbox #${idx + 1} • ${escapeHtml(acc.label)}</div>
+                            <div class="text-xs font-semibold text-slate-100 truncate">${escapeHtml(acc.email)}</div>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Login Form Card -->
+            <div class="lg:col-span-6">
+              <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 sm:p-8">
+                <div class="flex items-center gap-3 mb-6">
+                  <div class="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 class="text-xl font-bold text-slate-900">Master Session Sign In</h2>
+                    <p class="text-xs text-slate-500">Authenticate once to access all 4 receiving inboxes</p>
+                  </div>
+                </div>
+
+                <form id="master-login-form" class="space-y-4">
+                  <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                      1. Master Login Email Address
+                    </label>
+                    <input
+                      type="email"
+                      id="login-master-email"
+                      required
+                      value="${escapeHtml(cfg.masterEmail)}"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      placeholder="master@yourdomain.com"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                      Master Session Password / Passkey
+                    </label>
+                    <input
+                      type="password"
+                      id="login-master-password"
+                      required
+                      value="••••••••••••••••"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      placeholder="Enter master password"
+                    />
+                  </div>
+
+                  <!-- Optional Toggle to Customize All 5 Emails Right on First Login -->
+                  <div class="pt-1">
+                    <button
+                      type="button"
+                      id="toggle-login-customize"
+                      class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 transition"
+                    >
+                      <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                        Customize Your 4 Receiving Email Addresses Before Login
+                      </span>
+                      <span class="text-indigo-600">${state.loginCustomizeOpen ? 'Hide ▲' : 'Edit 4 Emails ▼'}</span>
+                    </button>
+
+                    ${
+                      state.loginCustomizeOpen
+                        ? `
+                      <div class="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                        <p class="text-[11px] text-slate-500">
+                          Enter your 4 distinct receiving email addresses below. They will be unlocked automatically when you sign in.
+                        </p>
+                        ${cfg.receivingAccounts
+                          .map(
+                            (acc, index) => `
+                          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                            <div class="sm:col-span-5">
+                              <input
+                                type="text"
+                                data-login-acc-label="${acc.id}"
+                                value="${escapeHtml(acc.label)}"
+                                placeholder="Label (e.g. Billing)"
+                                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                              />
+                            </div>
+                            <div class="sm:col-span-7">
+                              <input
+                                type="email"
+                                required
+                                data-login-acc-email="${acc.id}"
+                                value="${escapeHtml(acc.email)}"
+                                placeholder="receiving${index + 1}@domain.com"
+                                class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                              />
+                            </div>
+                          </div>
+                        `
+                          )
+                          .join('')}
+                      </div>
+                    `
+                        : ''
+                    }
+                  </div>
+
+                  <button
+                    type="submit"
+                    class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm shadow-lg shadow-indigo-200 transition flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Unlock All 4 Receiving Inboxes</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                  </button>
+                </form>
+
+                <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                  <span>All 5 addresses saved locally in browser</span>
+                  <button
+                    type="button"
+                    id="login-reset-demo-btn"
+                    class="text-indigo-600 hover:text-indigo-800 font-medium underline cursor-pointer"
+                  >
+                    Reset Demo Data
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 2: MAIN SPLIT-PANE UNIFIED EMAIL CLIENT DASHBOARD
+    // =========================================================================
+    function renderDashboard() {
+      const cfg = state.config;
+      const unreadCounts = getUnreadCounts();
+      const filteredMessages = getFilteredMessages();
+      const activeMessage =
+        state.messages.find((m) => m.id === state.selectedMessageId) || null;
+
+      // Determine current header title
+      let viewTitle = 'All Receiving Inboxes (Unified)';
+      let viewSubtitle = `Aggregating all 4 receiving accounts via ${cfg.masterEmail}`;
+      if (state.activeView === 'starred') {
+        viewTitle = 'Starred Messages';
+        viewSubtitle = 'Flagged items across all 4 accounts';
+      } else if (state.activeView === 'sent') {
+        viewTitle = 'Sent Mail';
+        viewSubtitle = 'Messages dispatched via delegated Send-As';
+      } else if (state.activeView === 'trash') {
+        viewTitle = 'Trash';
+        viewSubtitle = 'Deleted messages across your 4 inboxes';
+      } else if (state.activeView.startsWith('acc_')) {
+        const acc = getAccountById(state.activeView);
+        viewTitle = `${acc.label} (${acc.email})`;
+        viewSubtitle = `Authenticated via ${acc.method} • Master: ${cfg.masterEmail}`;
+      }
+
+      return `
+        <div class="h-screen flex flex-col bg-slate-100 overflow-hidden">
+          <!-- Top Global Header Bar -->
+          <header class="h-14 bg-white border-b border-slate-200 px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0 z-20">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <!-- Mobile Sidebar Drawer Toggle -->
+              <button
+                type="button"
+                id="mobile-menu-btn"
+                class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none"
+                aria-label="Open Navigation"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+              </button>
+
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                  N
+                </div>
+                <span class="font-bold text-slate-900 tracking-tight text-base hidden sm:inline">NexusMail Hub</span>
+              </div>
+
+              <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                1 Master &rarr; 4 Inboxes Active
+              </span>
+            </div>
+
+            <!-- Global Search Bar -->
+            <div class="flex-1 max-w-xl">
+              <div class="relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input
+                  type="text"
+                  id="global-search-input"
+                  value="${escapeHtml(state.searchQuery)}"
+                  placeholder="Search across all 4 inboxes, senders, subjects..."
+                  class="w-full pl-9 pr-8 py-1.5 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition"
+                />
+                ${
+                  state.searchQuery
+                    ? `<button type="button" id="clear-search-btn" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>`
+                    : ''
+                }
+              </div>
+            </div>
+
+            <!-- Header Action Buttons -->
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                id="header-manage-btn"
+                class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+                title="Configure your 1 Master Email and 4 Receiving Emails"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span class="hidden sm:inline">Manage 5 Emails</span>
+              </button>
+
+              <button
+                type="button"
+                id="header-logout-btn"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition cursor-pointer"
+                title="Lock Master Session"
+              >
+                Sign Out
+              </button>
+            </div>
+          </header>
+
+          <!-- Main 3-Pane Split Workspace -->
+          <div class="flex-1 flex min-h-0 relative">
+            
+            <!-- Mobile Backdrop -->
+            ${
+              state.mobileMenuOpen
+                ? `<div id="mobile-sidebar-backdrop" class="fixed inset-0 bg-slate-900/50 z-30 lg:hidden"></div>`
+                : ''
+            }
+
+            <!-- PANE 1: LEFT SIDEBAR (Master Session + 4 Receiving Accounts + Folders) -->
+            <aside
+              class="${
+                state.mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+              } fixed lg:static inset-y-0 left-0 z-40 w-72 bg-slate-900 text-slate-200 flex flex-col border-r border-slate-800 transition-transform duration-200 ease-in-out shrink-0"
+            >
+              <!-- Master Session Active Card -->
+              <div class="p-3.5 border-b border-slate-800">
+                <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-3">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                      Active Master Login
+                    </span>
+                    <button
+                      type="button"
+                      data-action="open-manage"
+                      class="text-[11px] text-slate-400 hover:text-white underline cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                  <div class="text-xs font-semibold text-white truncate" title="${escapeHtml(cfg.masterEmail)}">
+                    ${escapeHtml(cfg.masterEmail)}
+                  </div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">
+                    Delegating 4 receiving accounts
+                  </div>
+                </div>
+
+                <!-- Primary Compose Button -->
+                <button
+                  type="button"
+                  id="sidebar-compose-btn"
+                  class="mt-3 w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-md shadow-indigo-950/50 flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                  <span>Compose / Send As</span>
+                </button>
+              </div>
+
+              <!-- Scrollable Navigation Links -->
+              <div class="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+                
+                <!-- Unified Inbox Section -->
+                <div>
+                  <button
+                    type="button"
+                    data-nav="unified"
+                    class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${
+                      state.activeView === 'unified'
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    }"
+                  >
+                    <span class="flex items-center gap-2.5">
+                      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+                      <span>All Receiving Inboxes</span>
+                    </span>
+                    ${
+                      unreadCounts.unified > 0
+                        ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${
+                            state.activeView === 'unified'
+                              ? 'bg-white text-indigo-700'
+                              : 'bg-indigo-500/20 text-indigo-300'
+                          }">${unreadCounts.unified}</span>`
+                        : ''
+                    }
+                  </button>
+                </div>
+
+                <!-- 4 Receiving Accounts Section -->
+                <div>
+                  <div class="px-3 mb-2 flex items-center justify-between">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      4 Receiving Accounts
+                    </span>
+                    <button
+                      type="button"
+                      data-action="open-manage"
+                      class="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium cursor-pointer"
+                    >
+                      Configure
+                    </button>
+                  </div>
+                  <div class="space-y-1">
+                    ${cfg.receivingAccounts
+                      .map((acc) => {
+                        const theme = BADGE_COLORS[acc.color] || BADGE_COLORS.indigo;
+                        const count = unreadCounts[acc.id] || 0;
+                        const isActive = state.activeView === acc.id;
+                        return `
+                          <button
+                            type="button"
+                            data-nav="${acc.id}"
+                            class="w-full text-left px-3 py-2 rounded-xl transition flex items-center justify-between gap-2 cursor-pointer ${
+                              isActive
+                                ? 'bg-slate-800 text-white ring-1 ring-slate-700'
+                                : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                            }"
+                          >
+                            <div class="flex items-center gap-2.5 min-w-0">
+                              <span class="w-2.5 h-2.5 rounded-full ${theme.dot} shrink-0"></span>
+                              <div class="min-w-0">
+                                <div class="text-xs font-semibold truncate">${escapeHtml(acc.label)}</div>
+                                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(acc.email)}</div>
+                              </div>
+                            </div>
+                            ${
+                              count > 0
+                                ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-700 text-slate-200 shrink-0">${count}</span>`
+                                : ''
+                            }
+                          </button>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                </div>
+
+                <!-- Standard Folders -->
+                <div>
+                  <div class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Folders
+                  </div>
+                  <div class="space-y-1">
+                    <button
+                      type="button"
+                      data-nav="starred"
+                      class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition cursor-pointer ${
+                        state.activeView === 'starred'
+                          ? 'bg-slate-800 text-white'
+                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                      }"
+                    >
+                      <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+                      <span>Starred</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-nav="sent"
+                      class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition cursor-pointer ${
+                        state.activeView === 'sent'
+                          ? 'bg-slate-800 text-white'
+                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                      }"
+                    >
+                      <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                      <span>Sent Mail</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-nav="trash"
+                      class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition cursor-pointer ${
+                        state.activeView === 'trash'
+                          ? 'bg-slate-800 text-white'
+                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                      }"
+                    >
+                      <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                      <span>Trash</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Tools & Server Sync -->
+                <div class="pt-2 border-t border-slate-800 space-y-1.5">
+                  <button
+                    type="button"
+                    id="sidebar-simulate-btn"
+                    class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition cursor-pointer"
+                  >
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>
+                    <span>Simulate Incoming Mail</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    id="sidebar-server-guide-btn"
+                    class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition cursor-pointer"
+                  >
+                    <svg class="w-4 h-4 shrink-0 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
+                    <span>Connect Real IMAP/SMTP</span>
+                  </button>
+                </div>
+
+              </div>
+
+              <!-- Footer Reset Demo -->
+              <div class="p-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+                <span>5-Email Hub v1.0</span>
+                <button
+                  type="button"
+                  id="sidebar-reset-demo-btn"
+                  class="hover:text-white underline cursor-pointer"
+                >
+                  Reset Demo
+                </button>
+              </div>
+            </aside>
+
+            <!-- PANE 2: MIDDLE MESSAGE LIST PANE -->
+            <section
+              class="${
+                activeMessage ? 'hidden md:flex' : 'flex'
+              } w-full md:w-96 lg:w-[410px] bg-white border-r border-slate-200 flex-col shrink-0 min-h-0"
+            >
+              <!-- Pane Header & Quick Filters -->
+              <div class="p-3.5 border-b border-slate-200 space-y-2.5 shrink-0">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <h2 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(viewTitle)}</h2>
+                    <p class="text-[11px] text-slate-500 truncate">${escapeHtml(viewSubtitle)}</p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold shrink-0">
+                    ${filteredMessages.length}
+                  </span>
+                </div>
+
+                <!-- Quick Filter Tabs & Bulk Action Bar -->
+                <div class="flex items-center justify-between gap-2">
+                  <div class="inline-flex rounded-lg bg-slate-100 p-0.5">
+                    ${['all', 'unread', 'starred']
+                      .map(
+                        (tab) => `
+                      <button
+                        type="button"
+                        data-filter="${tab}"
+                        class="px-2.5 py-1 rounded-md text-xs font-medium capitalize transition cursor-pointer ${
+                          state.quickFilter === tab
+                            ? 'bg-white text-slate-900 shadow-sm'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }"
+                      >
+                        ${tab}
+                      </button>
+                    `
+                      )
+                      .join('')}
+                  </div>
+
+                  ${
+                    state.selectedIds.size > 0
+                      ? `
+                    <div class="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        id="bulk-mark-read-btn"
+                        class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-[11px] font-semibold cursor-pointer"
+                      >
+                        Mark Read (${state.selectedIds.size})
+                      </button>
+                      <button
+                        type="button"
+                        id="bulk-delete-btn"
+                        class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-[11px] font-semibold cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  `
+                      : `
+                    <button
+                      type="button"
+                      id="mark-all-read-btn"
+                      class="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                    >
+                      Mark all read
+                    </button>
+                  `
+                  }
+                </div>
+              </div>
+
+              <!-- Message Items Scrollable List -->
+              <div class="flex-1 overflow-y-auto divide-y divide-slate-100">
+                ${
+                  filteredMessages.length === 0
+                    ? `
+                  <div class="p-8 text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-700">No messages found</p>
+                    <p class="text-xs text-slate-500 mt-1">Try adjusting your filters or simulate an incoming email.</p>
+                  </div>
+                `
+                    : filteredMessages
+                        .map((msg) => {
+                          const acc = getAccountById(msg.accountId);
+                          const theme = BADGE_COLORS[acc.color] || BADGE_COLORS.indigo;
+                          const isSelected = state.selectedMessageId === msg.id;
+                          const isChecked = state.selectedIds.has(msg.id);
+
+                          return `
+                            <div
+                              data-msg-id="${msg.id}"
+                              class="group p-3.5 transition cursor-pointer relative ${
+                                isSelected
+                                  ? 'bg-indigo-50/80 border-l-4 border-l-indigo-600'
+                                  : msg.unread
+                                  ? 'bg-white hover:bg-slate-50 border-l-4 border-l-indigo-400'
+                                  : 'bg-slate-50/40 hover:bg-slate-50 border-l-4 border-l-transparent'
+                              }"
+                            >
+                              <div class="flex items-start gap-2.5">
+                                <!-- Checkbox for bulk selection -->
+                                <input
+                                  type="checkbox"
+                                  data-select-msg="${msg.id}"
+                                  ${isChecked ? 'checked' : ''}
+                                  class="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                                />
+
+                                <div class="flex-1 min-w-0">
+                                  <!-- Top Row: Sender & Timestamp -->
+                                  <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs truncate ${
+                                      msg.unread
+                                        ? 'font-bold text-slate-900'
+                                        : 'font-medium text-slate-700'
+                                    }">
+                                      ${escapeHtml(msg.fromName)}
+                                    </span>
+                                    <span class="text-[11px] text-slate-400 shrink-0">
+                                      ${formatTimestamp(msg.timestamp)}
+                                    </span>
+                                  </div>
+
+                                  <!-- Subject Line -->
+                                  <div class="text-xs mt-0.5 truncate ${
+                                    msg.unread
+                                      ? 'font-semibold text-slate-900'
+                                      : 'font-normal text-slate-700'
+                                  }">
+                                    ${escapeHtml(msg.subject)}
+                                  </div>
+
+                                  <!-- Snippet -->
+                                  <p class="text-[11px] text-slate-500 mt-1 line-clamp-1">
+                                    ${escapeHtml(msg.body)}
+                                  </p>
+
+                                  <!-- Bottom Row: Receiving Account Pill Badge & Star Toggle -->
+                                  <div class="mt-2 flex items-center justify-between gap-2">
+                                    <span
+                                      class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${theme.pillBg} ${theme.pillText} ${theme.pillBorder} max-w-[85%]"
+                                      title="Received by ${escapeHtml(acc.email)}"
+                                    >
+                                      <span class="w-1.5 h-1.5 rounded-full ${theme.dot} shrink-0"></span>
+                                      <span class="truncate">${escapeHtml(acc.email)}</span>
+                                    </span>
+
+                                    <button
+                                      type="button"
+                                      data-star-msg="${msg.id}"
+                                      class="p-1 rounded hover:bg-slate-200/70 transition cursor-pointer shrink-0 ${
+                                        msg.starred
+                                          ? 'text-amber-400'
+                                          : 'text-slate-300 group-hover:text-slate-400'
+                                      }"
+                                      title="Toggle Star"
+                                    >
+                                      <svg class="w-4 h-4" fill="${
+                                        msg.starred ? 'currentColor' : 'none'
+                                      }" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                                      </svg>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          `;
+                        })
+                        .join('')
+                }
+              </div>
+            </section>
+
+            <!-- PANE 3: RIGHT EMAIL READER & INLINE QUICK REPLY -->
+            <main
+              class="${
+                activeMessage ? 'flex' : 'hidden md:flex'
+              } flex-1 bg-slate-50 flex-col min-w-0 min-h-0"
+            >
+              ${
+                !activeMessage
+                  ? `
+                <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                  <div class="w-16 h-16 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-indigo-600 mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                  </div>
+                  <h3 class="text-base font-bold text-slate-900">Select an email to inspect</h3>
+                  <p class="text-xs text-slate-500 max-w-sm mt-1">
+                    Choose any message from your unified feed or individual receiving accounts to read, reply-as, or route.
+                  </p>
+                </div>
+              `
+                  : (() => {
+                      const acc = getAccountById(activeMessage.accountId);
+                      const theme = BADGE_COLORS[acc.color] || BADGE_COLORS.indigo;
+                      return `
+                        <!-- Reader Top Action Toolbar -->
+                        <div class="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-2 shrink-0">
+                          <div class="flex items-center gap-2">
+                            <!-- Mobile Back to List Button -->
+                            <button
+                              type="button"
+                              id="reader-back-btn"
+                              class="md:hidden px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1"
+                            >
+                              &larr; Back
+                            </button>
+
+                            <button
+                              type="button"
+                              id="reader-reply-btn"
+                              class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer"
+                            >
+                              Reply As ${escapeHtml(acc.label)}
+                            </button>
+
+                            <button
+                              type="button"
+                              id="reader-forward-btn"
+                              class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
+                            >
+                              Forward
+                            </button>
+                          </div>
+
+                          <div class="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              id="reader-toggle-unread-btn"
+                              class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-medium transition cursor-pointer"
+                            >
+                              ${activeMessage.unread ? 'Mark Read' : 'Mark Unread'}
+                            </button>
+
+                            <button
+                              type="button"
+                              id="reader-delete-btn"
+                              class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium transition cursor-pointer"
+                            >
+                              ${activeMessage.folder === 'trash' ? 'Delete Forever' : 'Delete'}
+                            </button>
+                          </div>
+                        </div>
+
+                        <!-- Scrollable Email Content + Quick Reply -->
+                        <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+                          
+                          <!-- Delegated Routing Banner -->
+                          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                              <span class="w-3 h-3 rounded-full ${theme.dot} shrink-0"></span>
+                              <div class="min-w-0">
+                                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                  To (Receiving Account)
+                                </div>
+                                <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                                  ${escapeHtml(acc.email)} <span class="font-normal text-slate-500">(${escapeHtml(acc.label)})</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div class="sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100 shrink-0">
+                              <div class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+                                Accessed via Master Login
+                              </div>
+                              <div class="text-xs font-medium text-slate-700">
+                                ${escapeHtml(cfg.masterEmail)}
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Message Card -->
+                          <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+                            <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                              <div class="space-y-1 min-w-0">
+                                <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                                  ${escapeHtml(activeMessage.subject)}
+                                </h1>
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
+                                  <span class="font-semibold text-slate-900">${escapeHtml(activeMessage.fromName)}</span>
+                                  <span class="text-slate-400">&lt;${escapeHtml(activeMessage.fromEmail)}&gt;</span>
+                                </div>
+                              </div>
+
+                              <div class="text-right shrink-0">
+                                <div class="text-xs text-slate-500">
+                                  ${formatFullDate(activeMessage.timestamp)}
+                                </div>
+                                <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600">
+                                  ${escapeHtml(acc.method)}
+                                </span>
+                              </div>
+                            </div>
+
+                            <!-- Plain-text Preserved Body -->
+                            <div class="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap font-normal">${escapeHtml(activeMessage.body)}</div>
+                          </div>
+
+                          <!-- Inline Quick Reply Box -->
+                          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                              <div class="text-xs font-semibold text-slate-700 flex items-center gap-2">
+                                <span>Quick Reply as:</span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${theme.pillBg} ${theme.pillText} ${theme.pillBorder}">
+                                  <span class="w-1.5 h-1.5 rounded-full ${theme.dot}"></span>
+                                  ${escapeHtml(acc.email)}
+                                </span>
+                              </div>
+                              <span class="text-[11px] text-slate-400">
+                                Authenticated via ${escapeHtml(cfg.masterEmail)}
+                              </span>
+                            </div>
+
+                            <form id="quick-reply-form" class="space-y-3">
+                              <textarea
+                                id="quick-reply-textarea"
+                                rows="3"
+                                required
+                                placeholder="Write a quick reply from ${escapeHtml(acc.email)} to ${escapeHtml(activeMessage.fromName)}..."
+                                class="w-full rounded-xl border border-slate-300 p-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                              ></textarea>
+                              <div class="flex items-center justify-end gap-2">
+                                <button
+                                  type="submit"
+                                  class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+                                >
+                                  Send Quick Reply
+                                </button>
+                              </div>
+                            </form>
+                          </div>
+
+                        </div>
+                      `;
+                    })()
+              }
+            </main>
+
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODALS (Manage 5 Emails, Compose, Simulate Mail, Real IMAP Guide, Reset)
+    // =========================================================================
+    function renderModals() {
+      const cfg = state.config;
+      let html = '';
+
+      // 1. MANAGE 5 EMAILS CONFIGURATION MODAL
+      if (state.showManageModal) {
+        html += `
+          <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+            <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+              <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                  <h3 class="text-base font-bold">5-Email Account & Delegation Manager</h3>
+                  <p class="text-xs text-slate-400">Configure your 1 Master Login Email and 4 Receiving Email accounts</p>
+                </div>
+                <button type="button" data-close-modal="manage" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+              </div>
+
+              <form id="manage-5-emails-form" class="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+                <!-- Master Login Email Block -->
+                <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-800">
+                      1. Master Login Email (Primary Authenticator)
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold">
+                      SSO Controller Active
+                    </span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Master Email Address</label>
+                      <input
+                        type="email"
+                        id="cfg-master-email"
+                        required
+                        value="${escapeHtml(cfg.masterEmail)}"
+                        class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Master Display Name</label>
+                      <input
+                        type="text"
+                        id="cfg-master-name"
+                        required
+                        value="${escapeHtml(cfg.masterName)}"
+                        class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 4 Receiving Accounts List -->
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                      4 Distinct Receiving Email Accounts
+                    </h4>
+                    <span class="text-[11px] text-slate-500">All 4 unlocked via Master Login</span>
+                  </div>
+
+                  <div class="grid grid-cols-1 gap-3.5">
+                    ${cfg.receivingAccounts
+                      .map((acc, idx) => {
+                        const theme = BADGE_COLORS[acc.color] || BADGE_COLORS.indigo;
+                        return `
+                          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3">
+                            <div class="flex items-center justify-between">
+                              <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full ${theme.dot}"></span>
+                                <span class="text-xs font-bold text-slate-800">Receiving Account #${idx + 1}</span>
+                              </div>
+                              <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                ✓ Delegated from Master
+                              </span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                              <div class="sm:col-span-5">
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Receiving Email Address</label>
+                                <input
+                                  type="email"
+                                  required
+                                  data-cfg-email="${acc.id}"
+                                  value="${escapeHtml(acc.email)}"
+                                  class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                />
+                              </div>
+
+                              <div class="sm:col-span-3">
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Inbox Label</label>
+                                <input
+                                  type="text"
+                                  required
+                                  data-cfg-label="${acc.id}"
+                                  value="${escapeHtml(acc.label)}"
+                                  class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                />
+                              </div>
+
+                              <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Badge Color</label>
+                                <select
+                                  data-cfg-color="${acc.id}"
+                                  class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                >
+                                  ${Object.entries(BADGE_COLORS)
+                                    .map(
+                                      ([key, val]) =>
+                                        `<option value="${key}" ${acc.color === key ? 'selected' : ''}>${val.name}</option>`
+                                    )
+                                    .join('')}
+                                </select>
+                              </div>
+
+                              <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Auth Bridge</label>
+                                <select
+                                  data-cfg-method="${acc.id}"
+                                  class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                >
+                                  ${CONNECTION_METHODS.map(
+                                    (m) =>
+                                      `<option value="${m}" ${acc.method === m ? 'selected' : ''}>${m}</option>`
+                                  ).join('')}
+                                </select>
+                              </div>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                  <button
+                    type="button"
+                    data-close-modal="manage"
+                    class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                  >
+                    Save 5-Email Configuration
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. COMPOSE / SEND AS MODAL
+      if (state.showComposeModal) {
+        html += `
+          <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+              <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold">New Message (Delegated Send-As)</h3>
+                  <p class="text-[11px] text-slate-400">Authenticated via ${escapeHtml(cfg.masterEmail)}</p>
+                </div>
+                <button type="button" data-close-modal="compose" class="text-slate-400 hover:text-white font-bold cursor-pointer">✕</button>
+              </div>
+
+              <form id="compose-email-form" class="p-5 space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Send From (Choose 1 of 4 Receiving Emails)</label>
+                  <select
+                    id="compose-from-select"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  >
+                    ${cfg.receivingAccounts
+                      .map(
+                        (acc) => `
+                      <option value="${acc.id}" ${state.composeData.fromAccountId === acc.id ? 'selected' : ''}>
+                        ${escapeHtml(acc.label)} — ${escapeHtml(acc.email)}
+                      </option>
+                    `
+                      )
+                      .join('')}
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">To (Recipient Email)</label>
+                  <input
+                    type="email"
+                    id="compose-to-input"
+                    required
+                    value="${escapeHtml(state.composeData.toEmail)}"
+                    placeholder="recipient@example.com"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Subject</label>
+                  <input
+                    type="text"
+                    id="compose-subject-input"
+                    required
+                    value="${escapeHtml(state.composeData.subject)}"
+                    placeholder="Subject line..."
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Message</label>
+                  <textarea
+                    id="compose-body-input"
+                    rows="5"
+                    required
+                    placeholder="Write your email..."
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  >${escapeHtml(state.composeData.body)}</textarea>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    data-close-modal="compose"
+                    class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                  >
+                    Discard
+                  </button>
+                  <button
+                    type="submit"
+                    class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                  >
+                    Send Email
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      // 3. SIMULATE INCOMING MAIL MODAL
+      if (state.showSimulateModal) {
+        html += `
+          <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+              <div class="px-5 py-3.5 bg-emerald-900 text-white flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold">Simulate Incoming Email</h3>
+                  <p class="text-[11px] text-emerald-200">Test real-time routing into any of your 4 receiving inboxes</p>
+                </div>
+                <button type="button" data-close-modal="simulate" class="text-emerald-200 hover:text-white font-bold cursor-pointer">✕</button>
+              </div>
+
+              <form id="simulate-mail-form" class="p-5 space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">
+                    Target Receiving Inbox (Which of the 4 emails receives this?)
+                  </label>
+                  <select
+                    id="sim-target-account"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  >
+                    ${cfg.receivingAccounts
+                      .map(
+                        (acc, i) => `
+                      <option value="${acc.id}" ${state.simulateData.targetAccountId === acc.id ? 'selected' : ''}>
+                        Inbox #${i + 1}: ${escapeHtml(acc.label)} (${escapeHtml(acc.email)})
+                      </option>
+                    `
+                      )
+                      .join('')}
+                  </select>
+                </div>
+
+                <!-- 1-Click Quick Presets -->
+                <div>
+                  <span class="block text-[11px] font-semibold text-slate-500 mb-1.5">1-Click Test Presets:</span>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" data-sim-preset="invoice" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-medium cursor-pointer">
+                      + SaaS Invoice
+                    </button>
+                    <button type="button" data-sim-preset="security" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-medium cursor-pointer">
+                      + 2FA Security Alert
+                    </button>
+                    <button type="button" data-sim-preset="order" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium cursor-pointer">
+                      + Customer Support Ticket
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Sender Name</label>
+                    <input
+                      type="text"
+                      id="sim-from-name"
+                      required
+                      value="${escapeHtml(state.simulateData.fromName)}"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Sender Email</label>
+                    <input
+                      type="email"
+                      id="sim-from-email"
+                      required
+                      value="${escapeHtml(state.simulateData.fromEmail)}"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Subject</label>
+                  <input
+                    type="text"
+                    id="sim-subject"
+                    required
+                    value="${escapeHtml(state.simulateData.subject)}"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Message Body</label>
+                  <textarea
+                    id="sim-body"
+                    rows="3"
+                    required
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  >${escapeHtml(state.simulateData.body)}</textarea>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    data-close-modal="simulate"
+                    class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                  >
+                    Deliver Incoming Email
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      // 4. REAL IMAP/SMTP SERVER SYNC GUIDE MODAL (Dynamic Config Generator)
+      if (state.showServerGuideModal) {
+        const [a1, a2, a3, a4] = cfg.receivingAccounts;
+        const generatedNodeScript = `// NexusMail 5-Email IMAP/SMTP Delegation Bridge (Node.js)
+// Auto-generated for Master Login: ${cfg.masterEmail}
+
+import express from 'express';
+import { ImapFlow } from 'imapflow';
+import nodemailer from 'nodemailer';
+
+const app = express();
+app.use(express.json());
+
+// 1 Master Login authenticates this local bridge API
+const MASTER_CONTROLLER = '${cfg.masterEmail}';
+
+// 4 Distinct Receiving Accounts mapped with delegated tokens/app-passwords
+const RECEIVING_ACCOUNTS = [
+  { id: 'acc_1', label: '${a1.label}', email: '${a1.email}', method: '${a1.method}', imapHost: 'imap.gmail.com', port: 993 },
+  { id: 'acc_2', label: '${a2.label}', email: '${a2.email}', method: '${a2.method}', imapHost: 'outlook.office365.com', port: 993 },
+  { id: 'acc_3', label: '${a3.label}', email: '${a3.email}', method: '${a3.method}', imapHost: 'mail.customdomain.org', port: 993 },
+  { id: 'acc_4', label: '${a4.label}', email: '${a4.email}', method: '${a4.method}', imapHost: '127.0.0.1', port: 1143 }
+];
+
+app.get('/api/unified-inbox', async (req, res) => {
+  // Verify Master Session JWT before aggregating all 4 IMAP streams
+  const aggregated = [];
+  for (const acc of RECEIVING_ACCOUNTS) {
+    // Connect via ImapFlow using OAuth2 delegated token or App Password
+    // aggregated.push(...fetchedMessages);
+  }
+  res.json({ master: MASTER_CONTROLLER, accounts: RECEIVING_ACCOUNTS.length, messages: aggregated });
+});
+
+app.listen(8787, () => console.log('NexusMail 5-Email Bridge listening on http://localhost:8787'));`;
+
+        html += `
+          <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+            <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+              <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                  <h3 class="text-base font-bold">Connect Real IMAP / SMTP Mail Servers</h3>
+                  <p class="text-xs text-slate-400">Pre-configured with your exact 5 email addresses</p>
+                </div>
+                <button type="button" data-close-modal="server" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+              </div>
+
+              <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                  <div class="font-bold">Why a Lightweight Backend Bridge is Needed for Live Mail:</div>
+                  <p>
+                    Web browsers block raw TCP sockets (IMAP port 993 / SMTP port 587) due to CORS and sandbox security. To connect your real mailboxes (Gmail, Outlook, Proton Bridge, custom domains) to this UI, run the generated Node.js bridge below using OAuth2 delegation or App Passwords.
+                  </p>
+                </div>
+
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-700">Generated Bridge Config (server.js)</span>
+                  <button
+                    type="button"
+                    id="copy-bridge-code-btn"
+                    class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer"
+                  >
+                    Copy Code to Clipboard
+                  </button>
+                </div>
+
+                <pre id="bridge-code-block" class="p-4 rounded-xl bg-slate-900 text-emerald-300 text-xs font-mono overflow-x-auto leading-relaxed">${escapeHtml(generatedNodeScript)}</pre>
+
+                <div class="flex justify-end pt-2">
+                  <button
+                    type="button"
+                    data-close-modal="server"
+                    class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer"
+                  >
+                    Close Guide
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 5. RESET DEMO DATA CONFIRMATION MODAL (Replaces native confirm())
+      if (state.showResetConfirmModal) {
+        html += `
+          <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4">
+              <h3 class="text-base font-bold text-slate-900">Reset All 5 Emails & Demo Messages?</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                This will restore the default Master Login Email, reset the 4 receiving email addresses, and reload the sample inbox threads.
+              </p>
+              <div class="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  data-close-modal="reset"
+                  class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  id="confirm-reset-demo-btn"
+                  class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Yes, Reset Demo Data
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return html;
+    }
+
+    // =========================================================================
+    // RENDER ENGINE & EVENT DELEGATION
+    // =========================================================================
+    function render() {
+      const app = document.getElementById('app');
+      if (!app) return;
+
+      const mainHtml = state.isAuthenticated
+        ? renderDashboard()
+        : renderLoginScreen();
+
+      app.innerHTML = mainHtml + renderModals();
+      bindEvents();
+    }
+
+    function bindEvents() {
+      // --- LOGIN SCREEN EVENTS ---
+      const toggleLoginCust = document.getElementById('toggle-login-customize');
+      if (toggleLoginCust) {
+        toggleLoginCust.addEventListener('click', () => {
+          // Preserve typed master email before re-rendering
+          const mInput = document.getElementById('login-master-email');
+          if (mInput && mInput.value.trim()) {
+            state.config.masterEmail = mInput.value.trim();
+          }
+          state.loginCustomizeOpen = !state.loginCustomizeOpen;
+          render();
+        });
+      }
+
+      const loginForm = document.getElementById('master-login-form');
+      if (loginForm) {
+        loginForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const masterEmailEl = document.getElementById('login-master-email');
+          if (masterEmailEl && masterEmailEl.value.trim()) {
+            state.config.masterEmail = masterEmailEl.value.trim();
+          }
+
+          // If user expanded the 4 receiving accounts editor on login, save those too
+          if (state.loginCustomizeOpen) {
+            state.config.receivingAccounts.forEach((acc) => {
+              const eEl = document.querySelector(`[data-login-acc-email="${acc.id}"]`);
+              const lEl = document.querySelector(`[data-login-acc-label="${acc.id}"]`);
+              if (eEl && eEl.value.trim()) acc.email = eEl.value.trim();
+              if (lEl && lEl.value.trim()) acc.label = lEl.value.trim();
+            });
+          }
+
+          saveConfig();
+          saveSession(true);
+          render();
+          showToast(
+            'Master Session Unlocked',
+            `Delegated access active for all 4 receiving inboxes.`,
+            'success'
+          );
+        });
+      }
+
+      const loginResetBtn = document.getElementById('login-reset-demo-btn');
+      if (loginResetBtn) {
+        loginResetBtn.addEventListener('click', () => {
+          state.showResetConfirmModal = true;
+          render();
+        });
+      }
+
+      // --- DASHBOARD NAVIGATION & TOOLBAR EVENTS ---
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      if (mobileMenuBtn) {
+        mobileMenuBtn.addEventListener('click', () => {
+          state.mobileMenuOpen = !state.mobileMenuOpen;
+          render();
+        });
+      }
+
+      const mobileBackdrop = document.getElementById('mobile-sidebar-backdrop');
+      if (mobileBackdrop) {
+        mobileBackdrop.addEventListener('click', () => {
+          state.mobileMenuOpen = false;
+          render();
+        });
+      }
+
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeView = btn.getAttribute('data-nav');
+          state.selectedIds.clear();
+          state.mobileMenuOpen = false;
+          const visible = getFilteredMessages();
+          state.selectedMessageId =
+            visible.length > 0 && window.innerWidth >= 768 ? visible[0].id : null;
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.quickFilter = btn.getAttribute('data-filter');
+          state.selectedIds.clear();
+          render();
+        });
+      });
+
+      const searchInput = document.getElementById('global-search-input');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          const cursorPos = e.target.selectionStart;
+          render();
+          const newInput = document.getElementById('global-search-input');
+          if (newInput) {
+            newInput.focus();
+            newInput.setSelectionRange(cursorPos, cursorPos);
+          }
+        });
+      }
+
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      if (clearSearchBtn) {
+        clearSearchBtn.addEventListener('click', () => {
+          state.searchQuery = '';
+          render();
+        });
+      }
+
+      // Open Manage 5 Emails Modal
+      const headerManageBtn = document.getElementById('header-manage-btn');
+      if (headerManageBtn) {
+        headerManageBtn.addEventListener('click', () => {
+          state.showManageModal = true;
+          render();
+        });
+      }
+      document.querySelectorAll('[data-action="open-manage"]').forEach((el) => {
+        el.addEventListener('click', () => {
+          state.showManageModal = true;
+          state.mobileMenuOpen = false;
+          render();
+        });
+      });
+
+      // Sign Out
+      const logoutBtn = document.getElementById('header-logout-btn');
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+          saveSession(false);
+          render();
+          showToast('Session Locked', 'Signed out of Master Control Email.');
+        });
+      }
+
+      // Open Compose Modal
+      const composeBtn = document.getElementById('sidebar-compose-btn');
+      if (composeBtn) {
+        composeBtn.addEventListener('click', () => {
+          const defaultAccId = state.activeView.startsWith('acc_')
+            ? state.activeView
+            : state.config.receivingAccounts[0].id;
+          state.composeData = {
+            fromAccountId: defaultAccId,
+            toEmail: '',
+            subject: '',
+            body: '',
+          };
+          state.showComposeModal = true;
+          state.mobileMenuOpen = false;
+          render();
+        });
+      }
+
+      // Open Simulate Modal
+      const simBtn = document.getElementById('sidebar-simulate-btn');
+      if (simBtn) {
+        simBtn.addEventListener('click', () => {
+          const defaultTarget = state.activeView.startsWith('acc_')
+            ? state.activeView
+            : state.config.receivingAccounts[0].id;
+          state.simulateData.targetAccountId = defaultTarget;
+          state.showSimulateModal = true;
+          state.mobileMenuOpen = false;
+          render();
+        });
+      }
+
+      // Open Server Guide Modal
+      const guideBtn = document.getElementById('sidebar-server-guide-btn');
+      if (guideBtn) {
+        guideBtn.addEventListener('click', () => {
+          state.showServerGuideModal = true;
+          state.mobileMenuOpen = false;
+          render();
+        });
+      }
+
+      // Reset Demo Data trigger
+      const resetSidebarBtn = document.getElementById('sidebar-reset-demo-btn');
+      if (resetSidebarBtn) {
+        resetSidebarBtn.addEventListener('click', () => {
+          state.showResetConfirmModal = true;
+          state.mobileMenuOpen = false;
+          render();
+        });
+      }
+
+      // Message List Item Clicks
+      document.querySelectorAll('[data-msg-id]').forEach((row) => {
+        row.addEventListener('click', (e) => {
+          // Ignore clicks on checkbox or star button
+          if (
+            e.target.closest('[data-select-msg]') ||
+            e.target.closest('[data-star-msg]')
+          ) {
+            return;
+          }
+          const msgId = row.getAttribute('data-msg-id');
+          state.selectedMessageId = msgId;
+          const msg = state.messages.find((m) => m.id === msgId);
+          if (msg && msg.unread) {
+            msg.unread = false;
+            saveMessages();
+          }
+          render();
+        });
+      });
+
+      // Checkbox selection
+      document.querySelectorAll('[data-select-msg]').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const msgId = cb.getAttribute('data-select-msg');
+          if (e.target.checked) {
+            state.selectedIds.add(msgId);
+          } else {
+            state.selectedIds.delete(msgId);
+          }
+          render();
+        });
+      });
+
+      // Star Toggle
+      document.querySelectorAll('[data-star-msg]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const msgId = btn.getAttribute('data-star-msg');
+          const msg = state.messages.find((m) => m.id === msgId);
+          if (msg) {
+            msg.starred = !msg.starred;
+            saveMessages();
+            render();
+          }
+        });
+      });
+
+      // Bulk Actions
+      const markAllReadBtn = document.getElementById('mark-all-read-btn');
+      if (markAllReadBtn) {
+        markAllReadBtn.addEventListener('click', () => {
+          const visible = getFilteredMessages();
+          visible.forEach((m) => (m.unread = false));
+          saveMessages();
+          render();
+          showToast('Inbox Updated', 'All visible messages marked as read.', 'success');
+        });
+      }
+
+      const bulkMarkReadBtn = document.getElementById('bulk-mark-read-btn');
+      if (bulkMarkReadBtn) {
+        bulkMarkReadBtn.addEventListener('click', () => {
+          state.messages.forEach((m) => {
+            if (state.selectedIds.has(m.id)) m.unread = false;
+          });
+          state.selectedIds.clear();
+          saveMessages();
+          render();
+          showToast('Updated', 'Selected messages marked as read.', 'success');
+        });
+      }
+
+      const bulkDeleteBtn = document.getElementById('bulk-delete-btn');
+      if (bulkDeleteBtn) {
+        bulkDeleteBtn.addEventListener('click', () => {
+          state.messages.forEach((m) => {
+            if (state.selectedIds.has(m.id)) {
+              m.folder = 'trash';
+            }
+          });
+          if (state.selectedIds.has(state.selectedMessageId)) {
+            state.selectedMessageId = null;
+          }
+          state.selectedIds.clear();
+          saveMessages();
+          render();
+          showToast('Moved to Trash', 'Selected conversations moved to Trash.');
+        });
+      }
+
+      // --- READER PANE ACTIONS ---
+      const readerBackBtn = document.getElementById('reader-back-btn');
+      if (readerBackBtn) {
+        readerBackBtn.addEventListener('click', () => {
+          state.selectedMessageId = null;
+          render();
+        });
+      }
+
+      const readerReplyBtn = document.getElementById('reader-reply-btn');
+      if (readerReplyBtn) {
+        readerReplyBtn.addEventListener('click', () => {
+          const msg = state.messages.find((m) => m.id === state.selectedMessageId);
+          if (!msg) return;
+          state.composeData = {
+            fromAccountId: msg.accountId,
+            toEmail: msg.fromEmail,
+            subject: msg.subject.startsWith('Re:') ? msg.subject : `Re: ${msg.subject}`,
+            body: `\n\n--- On ${formatFullDate(msg.timestamp)}, ${msg.fromName} wrote: ---\n${msg.body}`,
+          };
+          state.showComposeModal = true;
+          render();
+        });
+      }
+
+      const readerForwardBtn = document.getElementById('reader-forward-btn');
+      if (readerForwardBtn) {
+        readerForwardBtn.addEventListener('click', () => {
+          const msg = state.messages.find((m) => m.id === state.selectedMessageId);
+          if (!msg) return;
+          state.composeData = {
+            fromAccountId: msg.accountId,
+            toEmail: '',
+            subject: msg.subject.startsWith('Fwd:') ? msg.subject : `Fwd: ${msg.subject}`,
+            body: `\n\n--- Forwarded Message ---\nFrom: ${msg.fromName} <${msg.fromEmail}>\nSubject: ${msg.subject}\n\n${msg.body}`,
+          };
+          state.showComposeModal = true;
+          render();
+        });
+      }
+
+      const readerToggleUnreadBtn = document.getElementById('reader-toggle-unread-btn');
+      if (readerToggleUnreadBtn) {
+        readerToggleUnreadBtn.addEventListener('click', () => {
+          const msg = state.messages.find((m) => m.id === state.selectedMessageId);
+          if (msg) {
+            msg.unread = !msg.unread;
+            saveMessages();
+            render();
+          }
+        });
+      }
+
+      const readerDeleteBtn = document.getElementById('reader-delete-btn');
+      if (readerDeleteBtn) {
+        readerDeleteBtn.addEventListener('click', () => {
+          const idx = state.messages.findIndex((m) => m.id === state.selectedMessageId);
+          if (idx !== -1) {
+            if (state.messages[idx].folder === 'trash') {
+              state.messages.splice(idx, 1);
+              showToast('Deleted Permanently', 'Message removed.');
+            } else {
+              state.messages[idx].folder = 'trash';
+              showToast('Moved to Trash', 'Message moved to Trash folder.');
+            }
+            state.selectedMessageId = null;
+            saveMessages();
+            render();
+          }
+        });
+      }
+
+      // Quick Reply Form Submit
+      const quickReplyForm = document.getElementById('quick-reply-form');
+      if (quickReplyForm) {
+        quickReplyForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const textarea = document.getElementById('quick-reply-textarea');
+          const msg = state.messages.find((m) => m.id === state.selectedMessageId);
+          if (!textarea || !msg || !textarea.value.trim()) return;
+
+          const acc = getAccountById(msg.accountId);
+          const sentMsg = {
+            id: 'msg_' + Date.now(),
+            accountId: acc.id,
+            folder: 'sent',
+            fromName: `${acc.label} (via Master)`,
+            fromEmail: acc.email,
+            toEmail: msg.fromEmail,
+            subject: msg.subject.startsWith('Re:') ? msg.subject : `Re: ${msg.subject}`,
+            body: textarea.value.trim(),
+            timestamp: new Date().toISOString(),
+            unread: false,
+            starred: false,
+          };
+
+          state.messages.unshift(sentMsg);
+          saveMessages();
+          render();
+          showToast(
+            `Reply Sent via ${acc.email}`,
+            `Authenticated by ${state.config.masterEmail}`,
+            'success'
+          );
+        });
+      }
+
+      // --- MODAL CLOSE BUTTONS ---
+      document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-close-modal');
+          if (target === 'manage') state.showManageModal = false;
+          if (target === 'compose') state.showComposeModal = false;
+          if (target === 'simulate') state.showSimulateModal = false;
+          if (target === 'server') state.showServerGuideModal = false;
+          if (target === 'reset') state.showResetConfirmModal = false;
+          render();
+        });
+      });
+
+      // --- MANAGE 5 EMAILS FORM SUBMIT ---
+      const manageForm = document.getElementById('manage-5-emails-form');
+      if (manageForm) {
+        manageForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const mEmail = document.getElementById('cfg-master-email').value.trim();
+          const mName = document.getElementById('cfg-master-name').value.trim();
+          if (mEmail) state.config.masterEmail = mEmail;
+          if (mName) state.config.masterName = mName;
+
+          state.config.receivingAccounts.forEach((acc) => {
+            const emailEl = document.querySelector(`[data-cfg-email="${acc.id}"]`);
+            const labelEl = document.querySelector(`[data-cfg-label="${acc.id}"]`);
+            const colorEl = document.querySelector(`[data-cfg-color="${acc.id}"]`);
+            const methodEl = document.querySelector(`[data-cfg-method="${acc.id}"]`);
+
+            if (emailEl && emailEl.value.trim()) acc.email = emailEl.value.trim();
+            if (labelEl && labelEl.value.trim()) acc.label = labelEl.value.trim();
+            if (colorEl) acc.color = colorEl.value;
+            if (methodEl) acc.method = methodEl.value;
+          });
+
+          saveConfig();
+          state.showManageModal = false;
+          render();
+          showToast(
+            '5-Email Configuration Saved',
+            'Master delegation routing updated across all 4 inboxes.',
+            'success'
+          );
+        });
+      }
+
+      // --- COMPOSE MODAL SUBMIT ---
+      const composeForm = document.getElementById('compose-email-form');
+      if (composeForm) {
+        composeForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fromAccId = document.getElementById('compose-from-select').value;
+          const toEmail = document.getElementById('compose-to-input').value.trim();
+          const subject = document.getElementById('compose-subject-input').value.trim();
+          const body = document.getElementById('compose-body-input').value.trim();
+
+          const acc = getAccountById(fromAccId);
+          const sentMsg = {
+            id: 'msg_' + Date.now(),
+            accountId: acc.id,
+            folder: 'sent',
+            fromName: `${acc.label} (via Master)`,
+            fromEmail: acc.email,
+            toEmail,
+            subject,
+            body,
+            timestamp: new Date().toISOString(),
+            unread: false,
+            starred: false,
+          };
+
+          state.messages.unshift(sentMsg);
+          saveMessages();
+          state.showComposeModal = false;
+          render();
+          showToast(
+            `Sent as ${acc.email}`,
+            `Dispatched to ${toEmail} via Master Login.`,
+            'success'
+          );
+        });
+      }
+
+      // --- SIMULATE INCOMING MAIL PRESETS & SUBMIT ---
+      document.querySelectorAll('[data-sim-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = btn.getAttribute('data-sim-preset');
+          const targetSelect = document.getElementById('sim-target-account');
+          const currentTarget = targetSelect ? targetSelect.value : 'acc_1';
+
+          if (preset === 'invoice') {
+            state.simulateData = {
+              targetAccountId: currentTarget,
+              fromName: 'Figma Enterprise Billing',
+              fromEmail: 'billing@figma.com',
+              subject: 'Invoice #FG-90412 — Annual Team Subscription',
+              body: 'Hello,\n\nYour annual organization invoice (#FG-90412) for $540.00 has been processed. Thank you for building with Figma.',
+            };
+          } else if (preset === 'security') {
+            state.simulateData = {
+              targetAccountId: currentTarget,
+              fromName: 'Cloudflare Security',
+              fromEmail: 'no-reply@notify.cloudflare.com',
+              subject: '[Alert] Hardware Key Login Verified',
+              body: 'Security Notification:\n\nA new session was authenticated using your hardware security key. No action needed.',
+            };
+          } else if (preset === 'order') {
+            state.simulateData = {
+              targetAccountId: currentTarget,
+              fromName: 'Hannah Abbott',
+              fromEmail: 'hannah@pacific-retail.co.nz',
+              subject: 'Question regarding Bulk Order #8821',
+              body: 'Hi Support,\n\nCould you update the delivery instructions on Order #8821 to include loading bay access?\n\nThanks,\nHannah',
+            };
+          }
+          render();
+        });
+      });
+
+      const simForm = document.getElementById('simulate-mail-form');
+      if (simForm) {
+        simForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const targetAccountId = document.getElementById('sim-target-account').value;
+          const fromName = document.getElementById('sim-from-name').value.trim();
+          const fromEmail = document.getElementById('sim-from-email').value.trim();
+          const subject = document.getElementById('sim-subject').value.trim();
+          const body = document.getElementById('sim-body').value.trim();
+
+          const acc = getAccountById(targetAccountId);
+          const newMsg = {
+            id: 'msg_' + Date.now(),
+            accountId: acc.id,
+            folder: 'inbox',
+            fromName,
+            fromEmail,
+            subject,
+            body,
+            timestamp: new Date().toISOString(),
+            unread: true,
+            starred: false,
+          };
+
+          state.messages.unshift(newMsg);
+          saveMessages();
+          state.showSimulateModal = false;
+          state.selectedMessageId = newMsg.id;
+          render();
+          showToast(
+            `New Email -> ${acc.email}`,
+            `${fromName}: ${subject}`,
+            'success'
+          );
+        });
+      }
+
+      // --- COPY BRIDGE CODE BUTTON (Using execCommand fallback for iFrame safety) ---
+      const copyCodeBtn = document.getElementById('copy-bridge-code-btn');
+      if (copyCodeBtn) {
+        copyCodeBtn.addEventListener('click', () => {
+          const codeEl = document.getElementById('bridge-code-block');
+          if (!codeEl) return;
+          const textArea = document.createElement('textarea');
+          textArea.value = codeEl.textContent;
+          document.body.appendChild(textArea);
+          textArea.select();
+          try {
+            document.execCommand('copy');
+            showToast('Copied to Clipboard', 'Node.js IMAP/SMTP bridge script copied.', 'success');
+          } catch (err) {
+            showToast('Copy Failed', 'Please select and copy the code manually.', 'warning');
+          }
+          document.body.removeChild(textArea);
+        });
+      }
+
+      // --- CONFIRM RESET DEMO DATA ---
+      const confirmResetBtn = document.getElementById('confirm-reset-demo-btn');
+      if (confirmResetBtn) {
+        confirmResetBtn.addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_KEY_CONFIG);
+          localStorage.removeItem(STORAGE_KEY_MESSAGES);
+          state.config = getDefaultConfig();
+          state.messages = getDefaultMessages(state.config);
+          state.activeView = 'unified';
+          state.quickFilter = 'all';
+          state.searchQuery = '';
+          state.selectedIds.clear();
+          state.selectedMessageId = state.messages[0]?.id || null;
+          state.showResetConfirmModal = false;
+          saveConfig();
+          saveMessages();
+          render();
+          showToast('Demo Data Restored', 'Default 5 emails and sample inbox loaded.', 'success');
+        });
+      }
+    }
+
+    // Boot application on load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      render();
+    });
+  </script>
+</body>
+</html>
